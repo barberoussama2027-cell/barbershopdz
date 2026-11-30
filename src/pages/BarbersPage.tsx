@@ -9,7 +9,15 @@ export const BarbersPage: React.FC = () => {
   const { profiles, transactions, createBarber, updateBarber, deleteBarber } = useSalonData();
   const { t, formatDZD } = useLanguage();
 
-  const barbers = useMemo(() => profiles.filter((p) => p.role === 'coiffeur'), [profiles]);
+  const barbers = useMemo(
+    () =>
+      profiles.filter(
+        (p) =>
+          p.role === 'coiffeur' ||
+          (p.role === 'gerant' && transactions.some((tx) => tx.barber_id === p.id))
+      ),
+    [profiles, transactions]
+  );
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Profile | null>(null);
@@ -25,9 +33,10 @@ export const BarbersPage: React.FC = () => {
   const [saving, setSaving] = useState(false);
 
   const openCreate = () => {
+    const coiffeurCount = barbers.filter((b) => b.role === 'coiffeur').length;
     setEditing(null);
     setFullName('');
-    setStationName(`Poste ${barbers.length + 1}`);
+    setStationName(`Poste ${coiffeurCount + 1}`);
     setEmail('');
     setPassword('');
     setCommissionRate('50');
@@ -148,8 +157,13 @@ export const BarbersPage: React.FC = () => {
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <h3 className="font-bold text-lg text-white truncate">{b.full_name}</h3>
+                    {b.role === 'gerant' && (
+                      <span className="text-[10px] uppercase tracking-wider bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded-md font-bold">
+                        {t('roles.gerant')}
+                      </span>
+                    )}
                     <span
                       className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
                         b.is_active
@@ -172,12 +186,15 @@ export const BarbersPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Gains Périodiques : Jour (01h-01h), Semaine, Mois */}
+              {/* Gains Périodiques : Jour (08h-01h), Semaine, Mois */}
               <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800/80 text-center">
                 <div className="p-2 rounded-xl bg-slate-950/60 border border-emerald-500/20">
                   <p className="text-[10px] text-slate-400 font-medium">{t('periods.day')}</p>
                   <p className="text-xs sm:text-sm font-bold text-emerald-400 mt-0.5">
                     {formatDZD(pStats.day.barberShare)}
+                  </p>
+                  <p className="text-[9px] text-slate-400">
+                    CA: {formatDZD(pStats.day.revenue)}
                   </p>
                   <p className="text-[9px] text-slate-500">
                     {pStats.day.cuts} {t('barbers.cutsCount').toLowerCase()}
@@ -188,6 +205,9 @@ export const BarbersPage: React.FC = () => {
                   <p className="text-xs sm:text-sm font-bold text-amber-400 mt-0.5">
                     {formatDZD(pStats.week.barberShare)}
                   </p>
+                  <p className="text-[9px] text-slate-400">
+                    CA: {formatDZD(pStats.week.revenue)}
+                  </p>
                   <p className="text-[9px] text-slate-500">
                     {pStats.week.cuts} {t('barbers.cutsCount').toLowerCase()}
                   </p>
@@ -196,6 +216,9 @@ export const BarbersPage: React.FC = () => {
                   <p className="text-[10px] text-slate-400 font-medium">{t('periods.month')}</p>
                   <p className="text-xs sm:text-sm font-bold text-sky-400 mt-0.5">
                     {formatDZD(pStats.month.barberShare)}
+                  </p>
+                  <p className="text-[9px] text-slate-400">
+                    CA: {formatDZD(pStats.month.revenue)}
                   </p>
                   <p className="text-[9px] text-slate-500">
                     {pStats.month.cuts} {t('barbers.cutsCount').toLowerCase()}
@@ -221,13 +244,15 @@ export const BarbersPage: React.FC = () => {
                     <Edit3 className="w-3.5 h-3.5" />
                     <span>{t('app.edit')}</span>
                   </button>
-                  <button
-                    onClick={() => void handleDelete(b)}
-                    className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 transition cursor-pointer"
-                    title={t('app.delete')}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  {b.role !== 'gerant' && (
+                    <button
+                      onClick={() => void handleDelete(b)}
+                      className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 transition cursor-pointer"
+                      title={t('app.delete')}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
