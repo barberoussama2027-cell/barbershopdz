@@ -1,28 +1,32 @@
 /**
  * periods.ts
  *
- * Règle métier : la "journée" du salon commence à 01h00 du matin
- * et se termine à 01h00 le lendemain matin.
+ * Règle métier du salon :
+ * - Une journée de travail commence à 08h00 du matin et se termine à 01h00 du matin le lendemain.
+ * - La semaine commence le Samedi à 08h00 et se termine le Vendredi soir (Samedi à 01h00).
  *
- * Exemple : si on est le 30/11 à 00h45, on est encore dans la journée du 29/11 (qui a commencé le 29/11 à 01h00).
- *           si on est le 30/11 à 01h15, on est dans la journée du 30/11 (qui a commencé le 30/11 à 01h00 et finit le 01/12 à 01h00).
+ * Exemple : si on est mardi à 00h45, on est encore dans la journée de lundi (lundi 08h00 → mardi 01h00).
+ *           si on est mardi à 08h15, on est dans la journée de mardi (mardi 08h00 → mercredi 01h00).
  *
  * Aucune donnée en base n'est modifiée : seul le filtre temporel s'ajuste.
  */
 
 import type { PeriodFilter, Transaction } from '../types';
 
-/** Heure de début de journée (01h00 du matin) */
-export const DAY_START_HOUR = 1;
+/** Heure d'ouverture / début de journée (08h00) */
+export const DAY_START_HOUR = 8;
+
+/** Heure de fermeture / fin de journée le lendemain (01h00) */
+export const DAY_END_HOUR = 1;
 
 /**
- * Retourne la Date de début de la "journée salon" courante.
- * Si maintenant < 01h00 → on est encore dans la journée d'hier, début = hier à 01h00.
- * Si maintenant >= 01h00 → début = aujourd'hui à 01h00.
+ * Retourne la Date de début de la "journée salon" courante (08h00).
+ * Si l'heure actuelle est entre 00h00 et 00h59 (< 01h00),
+ * on appartient encore à la journée de la veille (qui a commencé hier à 08h00).
  */
 export function getSalonDayStart(now: Date = new Date()): Date {
   const d = new Date(now);
-  if (d.getHours() < DAY_START_HOUR) {
+  if (d.getHours() < DAY_END_HOUR) {
     d.setDate(d.getDate() - 1);
   }
   d.setHours(DAY_START_HOUR, 0, 0, 0);
@@ -31,15 +35,11 @@ export function getSalonDayStart(now: Date = new Date()): Date {
 
 /**
  * Retourne la Date de début de la semaine salon courante.
- * Règle salon en Algérie : la semaine commence le SAMEDI à 01h00 du matin.
- * Elle court du samedi 01h00 au samedi suivant 01h00 (couvrant tout le vendredi jusqu'à 01h00).
+ * Samedi à 08h00.
  */
 export function getSalonWeekStart(now: Date = new Date()): Date {
   const dayStart = getSalonDayStart(now);
   const jsDay = dayStart.getDay(); // 0=Dimanche, 1=Lundi, ..., 6=Samedi
-  // Samedi (6) -> 0 jour en arrière
-  // Dimanche (0) -> 1 jour en arrière
-  // Lundi (1) -> 2 jours en arrière ...
   const diffToSaturday = (jsDay + 1) % 7;
   const weekStart = new Date(dayStart);
   weekStart.setDate(weekStart.getDate() - diffToSaturday);
@@ -48,7 +48,7 @@ export function getSalonWeekStart(now: Date = new Date()): Date {
 
 /**
  * Retourne la Date de début du mois salon courant.
- * 1er du mois à 01h00.
+ * 1er du mois à 08h00.
  */
 export function getSalonMonthStart(now: Date = new Date()): Date {
   const dayStart = getSalonDayStart(now);
@@ -57,7 +57,7 @@ export function getSalonMonthStart(now: Date = new Date()): Date {
 
 /**
  * Retourne la Date de début de l'année salon courante.
- * 1er janvier à 01h00.
+ * 1er janvier à 08h00.
  */
 export function getSalonYearStart(now: Date = new Date()): Date {
   const dayStart = getSalonDayStart(now);
@@ -65,7 +65,9 @@ export function getSalonYearStart(now: Date = new Date()): Date {
 }
 
 /**
- * Retourne l'intervalle [start, end[ pour une période donnée (début à 01h00).
+ * Retourne l'intervalle [start, end[ pour une période donnée :
+ * - start à 08h00
+ * - end à 01h00 le lendemain du dernier jour de la période
  */
 export function getPeriodRange(period: PeriodFilter, now: Date = new Date()): { start: Date; end: Date } {
   const start = getPeriodStart(period, now);
@@ -74,15 +76,19 @@ export function getPeriodRange(period: PeriodFilter, now: Date = new Date()): { 
   switch (period) {
     case 'day':
       end.setDate(end.getDate() + 1);
+      end.setHours(DAY_END_HOUR, 0, 0, 0);
       break;
     case 'week':
       end.setDate(end.getDate() + 7);
+      end.setHours(DAY_END_HOUR, 0, 0, 0);
       break;
     case 'month':
       end.setMonth(end.getMonth() + 1);
+      end.setHours(DAY_END_HOUR, 0, 0, 0);
       break;
     case 'year':
       end.setFullYear(end.getFullYear() + 1);
+      end.setHours(DAY_END_HOUR, 0, 0, 0);
       break;
   }
 
@@ -103,18 +109,23 @@ export function getPeriodStart(period: PeriodFilter, now: Date = new Date()): Da
 }
 
 /**
- * Calcule les gains d'un coiffeur/poste pour Jour (01h-01h), Semaine et Mois.
+ * Calcule les gains d'un coiffeur/poste pour Jour (08h-01h), Semaine (Sam 08h-Ven nuit 01h) et Mois.
  */
 export function getBarberPeriodEarnings(transactions: Transaction[], barberId: string) {
-  const dayStart = getSalonDayStart();
-  const weekStart = getSalonWeekStart();
-  const monthStart = getSalonMonthStart();
+  const dayRange = getPeriodRange('day');
+  const weekRange = getPeriodRange('week');
+  const monthRange = getPeriodRange('month');
 
   const barberTxs = transactions.filter((t) => t.barber_id === barberId);
 
-  const dayTxs = barberTxs.filter((t) => new Date(t.created_at) >= dayStart);
-  const weekTxs = barberTxs.filter((t) => new Date(t.created_at) >= weekStart);
-  const monthTxs = barberTxs.filter((t) => new Date(t.created_at) >= monthStart);
+  const inRange = (t: Transaction, range: { start: Date; end: Date }) => {
+    const d = new Date(t.created_at);
+    return d >= range.start && d < range.end;
+  };
+
+  const dayTxs = barberTxs.filter((t) => inRange(t, dayRange));
+  const weekTxs = barberTxs.filter((t) => inRange(t, weekRange));
+  const monthTxs = barberTxs.filter((t) => inRange(t, monthRange));
 
   return {
     day: {
