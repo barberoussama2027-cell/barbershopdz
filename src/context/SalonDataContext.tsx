@@ -14,7 +14,7 @@ import {
   DEMO_PROFILES,
   DEMO_SALON_SETTINGS,
   DEMO_SERVICES,
-  DEMO_TRANSACTIONS,
+  getDemoTransactions,
 } from '../lib/demoData';
 import { useAuth } from './AuthContext';
 
@@ -116,7 +116,7 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const settings = readLS(LS_KEYS.settings, DEMO_SALON_SETTINGS);
       const allProfiles = readLS(LS_KEYS.profiles, DEMO_PROFILES);
       const allServices = readLS(LS_KEYS.services, DEMO_SERVICES);
-      const allTransactions = readLS(LS_KEYS.transactions, DEMO_TRANSACTIONS);
+      const allTransactions = readLS(LS_KEYS.transactions, getDemoTransactions());
       const allExpenses = readLS(LS_KEYS.expenses, DEMO_EXPENSES);
 
       setSalonSettings(settings);
@@ -199,7 +199,7 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           notes: null,
           created_at: new Date().toISOString(),
         };
-        const allTx = readLS(LS_KEYS.transactions, DEMO_TRANSACTIONS);
+        const allTx = readLS(LS_KEYS.transactions, getDemoTransactions());
         const next = [newTx, ...allTx];
         localStorage.setItem(LS_KEYS.transactions, JSON.stringify(next));
         setTransactions(
@@ -320,7 +320,7 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setProfiles(nextProfiles);
 
         // Supprimer également tous les gains / transactions du poste supprimé
-        const allTx = readLS(LS_KEYS.transactions, DEMO_TRANSACTIONS);
+        const allTx = readLS(LS_KEYS.transactions, getDemoTransactions());
         const nextTx = allTx.filter((t) => t.barber_id !== id);
         localStorage.setItem(LS_KEYS.transactions, JSON.stringify(nextTx));
         setTransactions(nextTx);
@@ -525,7 +525,7 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const deleteTransaction = useCallback(
     async (id: string): Promise<{ error: string | null }> => {
       if (isDemoMode) {
-        const allTx = readLS(LS_KEYS.transactions, DEMO_TRANSACTIONS);
+        const allTx = readLS(LS_KEYS.transactions, getDemoTransactions());
         const next = allTx.filter((t) => t.id !== id);
         localStorage.setItem(LS_KEYS.transactions, JSON.stringify(next));
         setTransactions(next);
