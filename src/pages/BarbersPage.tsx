@@ -3,6 +3,7 @@ import { UserPlus, Edit3, Trash2, X, Percent, CheckCircle2 } from 'lucide-react'
 import { useSalonData } from '../context/SalonDataContext';
 import { useLanguage } from '../context/LanguageContext';
 import type { Profile } from '../types';
+import { getBarberPeriodEarnings } from '../lib/periods';
 
 export const BarbersPage: React.FC = () => {
   const { profiles, transactions, createBarber, updateBarber, deleteBarber } = useSalonData();
@@ -135,8 +136,8 @@ export const BarbersPage: React.FC = () => {
         {barbers.map((b) => {
           const txs = transactions.filter((tx) => tx.barber_id === b.id);
           const totalRev = txs.reduce((s, tx) => s + Number(tx.amount), 0);
-          const barberPart = txs.reduce((s, tx) => s + Number(tx.barber_share), 0);
           const salonPart = txs.reduce((s, tx) => s + Number(tx.salon_share), 0);
+          const pStats = getBarberPeriodEarnings(transactions, b.id);
 
           return (
             <div
@@ -171,25 +172,41 @@ export const BarbersPage: React.FC = () => {
                 </div>
               </div>
 
+              {/* Gains Périodiques : Jour (01h-01h), Semaine, Mois */}
               <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800/80 text-center">
-                <div className="p-2 rounded-xl bg-slate-950/60">
-                  <p className="text-[11px] text-slate-400">{t('barbers.revenueGenerated')}</p>
-                  <p className="text-xs sm:text-sm font-bold text-white mt-0.5">
-                    {formatDZD(totalRev)}
-                  </p>
-                </div>
-                <div className="p-2 rounded-xl bg-slate-950/60">
-                  <p className="text-[11px] text-slate-400">{t('barbers.barberEarnings')}</p>
-                  <p className="text-xs sm:text-sm font-bold text-sky-400 mt-0.5">
-                    {formatDZD(barberPart)}
-                  </p>
-                </div>
-                <div className="p-2 rounded-xl bg-slate-950/60">
-                  <p className="text-[11px] text-slate-400">{t('barbers.salonEarnings')}</p>
+                <div className="p-2 rounded-xl bg-slate-950/60 border border-emerald-500/20">
+                  <p className="text-[10px] text-slate-400 font-medium">{t('periods.day')}</p>
                   <p className="text-xs sm:text-sm font-bold text-emerald-400 mt-0.5">
-                    {formatDZD(salonPart)}
+                    {formatDZD(pStats.day.barberShare)}
+                  </p>
+                  <p className="text-[9px] text-slate-500">
+                    {pStats.day.cuts} {t('barbers.cutsCount').toLowerCase()}
                   </p>
                 </div>
+                <div className="p-2 rounded-xl bg-slate-950/60 border border-amber-500/20">
+                  <p className="text-[10px] text-slate-400 font-medium">{t('periods.week')}</p>
+                  <p className="text-xs sm:text-sm font-bold text-amber-400 mt-0.5">
+                    {formatDZD(pStats.week.barberShare)}
+                  </p>
+                  <p className="text-[9px] text-slate-500">
+                    {pStats.week.cuts} {t('barbers.cutsCount').toLowerCase()}
+                  </p>
+                </div>
+                <div className="p-2 rounded-xl bg-slate-950/60 border border-sky-500/20">
+                  <p className="text-[10px] text-slate-400 font-medium">{t('periods.month')}</p>
+                  <p className="text-xs sm:text-sm font-bold text-sky-400 mt-0.5">
+                    {formatDZD(pStats.month.barberShare)}
+                  </p>
+                  <p className="text-[9px] text-slate-500">
+                    {pStats.month.cuts} {t('barbers.cutsCount').toLowerCase()}
+                  </p>
+                </div>
+              </div>
+
+              {/* Total cumulé */}
+              <div className="flex items-center justify-between text-xs px-2 py-1.5 rounded-lg bg-slate-950/40 text-slate-400">
+                <span>Total CA: <strong className="text-white">{formatDZD(totalRev)}</strong></span>
+                <span>Part Salon: <strong className="text-emerald-400">{formatDZD(salonPart)}</strong></span>
               </div>
 
               <div className="flex items-center justify-between pt-2">
