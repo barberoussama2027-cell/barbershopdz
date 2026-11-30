@@ -168,6 +168,13 @@ function makeDemoTransactions(): Transaction[] {
   return list.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 }
 
+// NE PAS cacher dans une constante statique — recalculer à chaque appel
+// pour que les timestamps soient toujours relatifs à "maintenant"
+export function getDemoTransactions(): Transaction[] {
+  return makeDemoTransactions();
+}
+
+/** @deprecated use getDemoTransactions() */
 export const DEMO_TRANSACTIONS: Transaction[] = makeDemoTransactions();
 
 function isoDateDaysAgo(days: number): string {
