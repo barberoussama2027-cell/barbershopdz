@@ -31,14 +31,18 @@ export function getSalonDayStart(now: Date = new Date()): Date {
 
 /**
  * Retourne la Date de début de la semaine salon courante.
- * Lundi à 01h00.
+ * Règle salon en Algérie : la semaine commence le SAMEDI à 01h00 du matin.
+ * Elle court du samedi 01h00 au samedi suivant 01h00 (couvrant tout le vendredi jusqu'à 01h00).
  */
 export function getSalonWeekStart(now: Date = new Date()): Date {
   const dayStart = getSalonDayStart(now);
   const jsDay = dayStart.getDay(); // 0=Dimanche, 1=Lundi, ..., 6=Samedi
-  const diffToMonday = jsDay === 0 ? 6 : jsDay - 1;
+  // Samedi (6) -> 0 jour en arrière
+  // Dimanche (0) -> 1 jour en arrière
+  // Lundi (1) -> 2 jours en arrière ...
+  const diffToSaturday = (jsDay + 1) % 7;
   const weekStart = new Date(dayStart);
-  weekStart.setDate(weekStart.getDate() - diffToMonday);
+  weekStart.setDate(weekStart.getDate() - diffToSaturday);
   return weekStart;
 }
 
