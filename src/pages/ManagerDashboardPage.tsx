@@ -122,16 +122,22 @@ export const ManagerDashboardPage: React.FC = () => {
     return hours.map((h) => ({ label: `${h}h`, count: counts.get(h) ?? 0 }));
   }, [filteredTx]);
 
-  // Affluence par jour de la semaine
+  // Affluence par jour de la semaine (Samedi à Vendredi)
   const dailyTraffic: TrafficPoint[] = useMemo(() => {
     const dayLabels =
       language === 'ar'
-        ? ['الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد']
-        : ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+        ? ['السبت', 'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة']
+        : ['Sam', 'Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven'];
     const counts = new Array(7).fill(0) as number[];
     for (const tx of filteredTx) {
-      const jsDay = new Date(tx.created_at).getDay(); // 0=Dim..6=Sam
-      const idx = jsDay === 0 ? 6 : jsDay - 1;
+      const txDate = new Date(tx.created_at);
+      // Règle salon 01h-01h : les transactions avant 01h appartiennent à la veille
+      const salonDate = new Date(txDate);
+      if (salonDate.getHours() < 1) {
+        salonDate.setDate(salonDate.getDate() - 1);
+      }
+      const jsDay = salonDate.getDay(); // 0=Dim..6=Sam
+      const idx = (jsDay + 1) % 7; // Sam=0, Dim=1, Lun=2, Mar=3, Mer=4, Jeu=5, Ven=6
       counts[idx] += 1;
     }
     return dayLabels.map((label, idx) => ({ label, count: counts[idx] }));
