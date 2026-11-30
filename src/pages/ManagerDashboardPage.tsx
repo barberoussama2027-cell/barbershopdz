@@ -110,16 +110,16 @@ export const ManagerDashboardPage: React.FC = () => {
       }));
   }, [filteredTx, filteredExpenses, period, language]);
 
-  // Affluence par heure (09h - 22h)
+  // Affluence par heure (08h - 01h)
   const hourlyTraffic: TrafficPoint[] = useMemo(() => {
-    const hours = Array.from({ length: 14 }, (_, i) => i + 9); // 09..22
+    const hours = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 0];
     const counts = new Map<number, number>();
     for (const h of hours) counts.set(h, 0);
     for (const tx of filteredTx) {
       const h = new Date(tx.created_at).getHours();
       if (counts.has(h)) counts.set(h, (counts.get(h) ?? 0) + 1);
     }
-    return hours.map((h) => ({ label: `${h}h`, count: counts.get(h) ?? 0 }));
+    return hours.map((h) => ({ label: `${String(h).padStart(2, '0')}h`, count: counts.get(h) ?? 0 }));
   }, [filteredTx]);
 
   // Affluence par jour de la semaine (Samedi à Vendredi)
@@ -203,7 +203,7 @@ export const ManagerDashboardPage: React.FC = () => {
               day: '2-digit',
               month: '2-digit',
             })}{' '}
-            01h00 →{' '}
+            08h00 →{' '}
             {periodRange.end.toLocaleDateString(language === 'ar' ? 'ar-DZ' : 'fr-FR', {
               weekday: 'short',
               day: '2-digit',
