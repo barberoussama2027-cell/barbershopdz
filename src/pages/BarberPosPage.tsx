@@ -5,6 +5,7 @@ import { useSalonData } from '../context/SalonDataContext';
 import { useLanguage } from '../context/LanguageContext';
 import type { Service } from '../types';
 import { BarberLogo } from '../components/BarberLogo';
+import { getSalonDayStart, getSalonWeekStart, getSalonMonthStart } from '../lib/periods';
 
 export const BarberPosPage: React.FC = () => {
   const { profile } = useAuth();
@@ -25,21 +26,21 @@ export const BarberPosPage: React.FC = () => {
   );
 
   const personalStats = useMemo(() => {
-    const now = new Date();
-    const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const startOfWeek = new Date(startOfDay);
-    const day = startOfWeek.getDay();
-    const diff = day === 0 ? 6 : day - 1;
-    startOfWeek.setDate(startOfWeek.getDate() - diff);
+    const dayStart = getSalonDayStart();
+    const weekStart = getSalonWeekStart();
+    const monthStart = getSalonMonthStart();
 
-    const todayTxs = myTransactions.filter((tx) => new Date(tx.created_at) >= startOfDay);
-    const weekTxs = myTransactions.filter((tx) => new Date(tx.created_at) >= startOfWeek);
+    const todayTxs = myTransactions.filter((tx) => new Date(tx.created_at) >= dayStart);
+    const weekTxs = myTransactions.filter((tx) => new Date(tx.created_at) >= weekStart);
+    const monthTxs = myTransactions.filter((tx) => new Date(tx.created_at) >= monthStart);
 
     return {
       todayEarnings: todayTxs.reduce((s, tx) => s + Number(tx.barber_share), 0),
       weekEarnings: weekTxs.reduce((s, tx) => s + Number(tx.barber_share), 0),
+      monthEarnings: monthTxs.reduce((s, tx) => s + Number(tx.barber_share), 0),
       todayCuts: todayTxs.length,
       weekCuts: weekTxs.length,
+      monthCuts: monthTxs.length,
     };
   }, [myTransactions]);
 
@@ -145,24 +146,33 @@ export const BarberPosPage: React.FC = () => {
 
         {/* Right Area (4-5 cols on lg+): Personal Stats & Live Cuts Stream */}
         <div className="lg:col-span-5 xl:col-span-4 space-y-4 lg:sticky lg:top-20">
-          {/* Earnings summary 2x2 grid */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-2xl bg-gradient-to-br from-emerald-950/80 to-slate-900 border border-emerald-500/35 p-4 sm:p-4.5 shadow-lg">
-              <p className="text-xs text-slate-300 font-medium">{t('pos.todayEarnings')}</p>
-              <p className="text-xl sm:text-2xl font-extrabold text-emerald-400 mt-2 truncate">
+          {/* Earnings summary: Jour (01h-01h), Semaine, Mois */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="rounded-2xl bg-gradient-to-br from-emerald-950/80 to-slate-900 border border-emerald-500/35 p-3.5 shadow-lg">
+              <p className="text-[11px] text-slate-300 font-medium">{t('pos.todayEarnings')}</p>
+              <p className="text-lg sm:text-xl font-extrabold text-emerald-400 mt-1 truncate">
                 {formatDZD(personalStats.todayEarnings)}
               </p>
-              <p className="text-[11px] text-slate-400 mt-1">
+              <p className="text-[10px] text-slate-400 mt-0.5">
                 {personalStats.todayCuts} {t('pos.todayCuts').toLowerCase()}
               </p>
             </div>
-            <div className="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 sm:p-4.5 shadow-lg">
-              <p className="text-xs text-slate-400 font-medium">{t('pos.weekEarnings')}</p>
-              <p className="text-xl sm:text-2xl font-bold text-amber-400 mt-2 truncate">
+            <div className="rounded-2xl bg-slate-900/90 border border-amber-500/30 p-3.5 shadow-lg">
+              <p className="text-[11px] text-slate-400 font-medium">{t('pos.weekEarnings')}</p>
+              <p className="text-lg sm:text-xl font-bold text-amber-400 mt-1 truncate">
                 {formatDZD(personalStats.weekEarnings)}
               </p>
-              <p className="text-[11px] text-slate-400 mt-1">
+              <p className="text-[10px] text-slate-400 mt-0.5">
                 {personalStats.weekCuts} {t('pos.weekCuts').toLowerCase()}
+              </p>
+            </div>
+            <div className="rounded-2xl bg-slate-900/90 border border-sky-500/30 p-3.5 shadow-lg">
+              <p className="text-[11px] text-slate-400 font-medium">{t('pos.monthEarnings')}</p>
+              <p className="text-lg sm:text-xl font-bold text-sky-400 mt-1 truncate">
+                {formatDZD(personalStats.monthEarnings)}
+              </p>
+              <p className="text-[10px] text-slate-400 mt-0.5">
+                {personalStats.monthCuts} {t('pos.monthCuts').toLowerCase()}
               </p>
             </div>
           </div>
