@@ -5,7 +5,7 @@ import { useSalonData } from '../context/SalonDataContext';
 import { useLanguage } from '../context/LanguageContext';
 import type { Service } from '../types';
 import { BarberLogo } from '../components/BarberLogo';
-import { getSalonDayStart, getSalonWeekStart, getSalonMonthStart } from '../lib/periods';
+import { getPeriodRange } from '../lib/periods';
 
 export const BarberPosPage: React.FC = () => {
   const { profile } = useAuth();
@@ -26,13 +26,18 @@ export const BarberPosPage: React.FC = () => {
   );
 
   const personalStats = useMemo(() => {
-    const dayStart = getSalonDayStart();
-    const weekStart = getSalonWeekStart();
-    const monthStart = getSalonMonthStart();
+    const dayRange = getPeriodRange('day');
+    const weekRange = getPeriodRange('week');
+    const monthRange = getPeriodRange('month');
 
-    const todayTxs = myTransactions.filter((tx) => new Date(tx.created_at) >= dayStart);
-    const weekTxs = myTransactions.filter((tx) => new Date(tx.created_at) >= weekStart);
-    const monthTxs = myTransactions.filter((tx) => new Date(tx.created_at) >= monthStart);
+    const inRange = (createdAt: string, range: { start: Date; end: Date }) => {
+      const d = new Date(createdAt);
+      return d >= range.start && d < range.end;
+    };
+
+    const todayTxs = myTransactions.filter((tx) => inRange(tx.created_at, dayRange));
+    const weekTxs = myTransactions.filter((tx) => inRange(tx.created_at, weekRange));
+    const monthTxs = myTransactions.filter((tx) => inRange(tx.created_at, monthRange));
 
     return {
       todayEarnings: todayTxs.reduce((s, tx) => s + Number(tx.barber_share), 0),
