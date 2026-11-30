@@ -14,22 +14,7 @@ import { useSalonData } from '../context/SalonDataContext';
 import { useLanguage } from '../context/LanguageContext';
 import type { PeriodFilter } from '../types';
 import { RevenueProfitChart, TrafficBarChart, type ChartPoint, type TrafficPoint } from '../components/Charts';
-
-function getPeriodStart(period: PeriodFilter): Date {
-  const now = new Date();
-  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  if (period === 'day') return d;
-  if (period === 'week') {
-    const day = d.getDay(); // 0=Sun..6=Sat
-    const diff = day === 0 ? 6 : day - 1; // Lundi comme début de semaine
-    d.setDate(d.getDate() - diff);
-    return d;
-  }
-  if (period === 'month') {
-    return new Date(now.getFullYear(), now.getMonth(), 1);
-  }
-  return new Date(now.getFullYear(), 0, 1);
-}
+import { getPeriodRange, getBarberPeriodEarnings } from '../lib/periods';
 
 export const ManagerDashboardPage: React.FC = () => {
   const { transactions, expenses, profiles, deleteTransaction } = useSalonData();
@@ -41,16 +26,24 @@ export const ManagerDashboardPage: React.FC = () => {
     await deleteTransaction(id);
   };
 
-  const periodStart = useMemo(() => getPeriodStart(period), [period]);
+  const periodRange = useMemo(() => getPeriodRange(period), [period]);
 
   const filteredTx = useMemo(
-    () => transactions.filter((tx) => new Date(tx.created_at) >= periodStart),
-    [transactions, periodStart]
+    () =>
+      transactions.filter((tx) => {
+        const d = new Date(tx.created_at);
+        return d >= periodRange.start && d < periodRange.end;
+      }),
+    [transactions, periodRange]
   );
 
   const filteredExpenses = useMemo(
-    () => expenses.filter((exp) => new Date(exp.expense_date + 'T00:00:00') >= periodStart),
-    [expenses, periodStart]
+    () =>
+      expenses.filter((exp) => {
+        const d = new Date(exp.expense_date + 'T12:00:00');
+        return d >= periodRange.start && d < periodRange.end;
+      }),
+    [expenses, periodRange]
   );
 
   const kpis = useMemo(() => {
@@ -144,23 +137,30 @@ export const ManagerDashboardPage: React.FC = () => {
     return dayLabels.map((label, idx) => ({ label, count: counts[idx] }));
   }, [filteredTx, language]);
 
-  // Performance par coiffeur
+  // Performance par coiffeur / poste (incluant le gérant s'il effectue des coupes)
   const barberStats = useMemo(() => {
-    const barbers = profiles.filter((p) => p.role === 'coiffeur');
+    const barbers = profiles.filter(
+      (p) =>
+        p.role === 'coiffeur' ||
+        (p.role === 'gerant' && transactions.some((t) => t.barber_id === p.id))
+    );
     return barbers.map((b) => {
       const txs = filteredTx.filter((t) => t.barber_id === b.id);
       const revenue = txs.reduce((s, t) => s + Number(t.amount), 0);
       const barberShare = txs.reduce((s, t) => s + Number(t.barber_share), 0);
       const salonShare = txs.reduce((s, t) => s + Number(t.salon_share), 0);
+      const breakdown = getBarberPeriodEarnings(transactions, b.id);
+
       return {
         barber: b,
         cuts: txs.length,
         revenue,
         barberShare,
         salonShare,
+        breakdown,
       };
     });
-  }, [profiles, filteredTx]);
+  }, [profiles, filteredTx, transactions]);
 
   const periods: PeriodFilter[] = ['day', 'week', 'month', 'year'];
 
@@ -300,28 +300,66 @@ export const ManagerDashboardPage: React.FC = () => {
             {t('dashboard.barberPerformance')}
           </h3>
           <div className="space-y-3">
-            {barberStats.map(({ barber, cuts, revenue, barberShare, salonShare }) => (
+            {barberStats.map(({ barber, cuts, revenue, barberShare, salonShare, breakdown }) => (
               <div
                 key={barber.id}
-                className="flex items-center justify-between p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/80"
+                className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/80 space-y-2.5 hover:border-slate-700 transition"
               >
-                <div>
-                  <p className="font-semibold text-sm text-white">
-                    {barber.full_name}{' '}
-                    <span className="text-xs text-amber-400 font-normal">
-                      ({barber.commission_rate}%)
-                    </span>
-                  </p>
-                  <p className="text-xs text-slate-400">
-                    {barber.station_name || '-'} • {cuts} {t('barbers.cutsCount').toLowerCase()}
-                  </p>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="font-semibold text-sm text-white flex items-center gap-2">
+                      <span>{barber.full_name}</span>
+                      {barber.role === 'gerant' && (
+                        <span className="text-[10px] uppercase tracking-wider bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded-md font-bold">
+                          {t('roles.gerant')}
+                        </span>
+                      )}
+                      <span className="text-xs text-amber-400 font-normal">
+                        ({barber.commission_rate}%)
+                      </span>
+                    </p>
+                    <p className="text-xs text-slate-400">
+                      {barber.station_name || '-'} • {cuts} {t('barbers.cutsCount').toLowerCase()} ({t(`periods.${period}`)})
+                    </p>
+                  </div>
+                  <div className="text-end">
+                    <p className="text-sm font-bold text-white">{formatDZD(revenue)}</p>
+                    <p className="text-[11px] text-slate-400">
+                      <span className="text-sky-400 font-medium">{formatDZD(barberShare)}</span> /{' '}
+                      <span className="text-emerald-400 font-medium">{formatDZD(salonShare)}</span>
+                    </p>
+                  </div>
                 </div>
-                <div className="text-end">
-                  <p className="text-sm font-bold text-white">{formatDZD(revenue)}</p>
-                  <p className="text-[11px] text-slate-400">
-                    <span className="text-sky-400">{formatDZD(barberShare)}</span> /{' '}
-                    <span className="text-emerald-400">{formatDZD(salonShare)}</span>
-                  </p>
+
+                {/* Mini breakdown Jour / Semaine / Mois pour ce poste */}
+                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800/70 text-center">
+                  <div className="p-1.5 rounded-lg bg-slate-900/80 border border-emerald-500/20">
+                    <p className="text-[10px] text-slate-400 font-medium">{t('periods.day')}</p>
+                    <p className="text-xs font-bold text-emerald-400 mt-0.5">
+                      {formatDZD(breakdown.day.barberShare)}
+                    </p>
+                    <p className="text-[9px] text-slate-500">
+                      CA: {formatDZD(breakdown.day.revenue)}
+                    </p>
+                  </div>
+                  <div className="p-1.5 rounded-lg bg-slate-900/80 border border-amber-500/20">
+                    <p className="text-[10px] text-slate-400 font-medium">{t('periods.week')}</p>
+                    <p className="text-xs font-bold text-amber-400 mt-0.5">
+                      {formatDZD(breakdown.week.barberShare)}
+                    </p>
+                    <p className="text-[9px] text-slate-500">
+                      CA: {formatDZD(breakdown.week.revenue)}
+                    </p>
+                  </div>
+                  <div className="p-1.5 rounded-lg bg-slate-900/80 border border-sky-500/20">
+                    <p className="text-[10px] text-slate-400 font-medium">{t('periods.month')}</p>
+                    <p className="text-xs font-bold text-sky-400 mt-0.5">
+                      {formatDZD(breakdown.month.barberShare)}
+                    </p>
+                    <p className="text-[9px] text-slate-500">
+                      CA: {formatDZD(breakdown.month.revenue)}
+                    </p>
+                  </div>
                 </div>
               </div>
             ))}
