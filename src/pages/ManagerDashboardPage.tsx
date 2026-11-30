@@ -181,20 +181,36 @@ export const ManagerDashboardPage: React.FC = () => {
           <p className="text-sm text-slate-400 mt-1">{t('dashboard.subtitle')}</p>
         </div>
 
-        <div className="inline-flex p-1 rounded-2xl bg-slate-900/90 border border-amber-500/20 self-start shadow-inner">
-          {periods.map((p) => (
-            <button
-              key={p}
-              onClick={() => setPeriod(p)}
-              className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
-                period === p
-                  ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              {t(`periods.${p}`)}
-            </button>
-          ))}
+        <div className="flex flex-col sm:items-end gap-1.5 self-start sm:self-auto">
+          <div className="inline-flex p-1 rounded-2xl bg-slate-900/90 border border-amber-500/20 shadow-inner">
+            {periods.map((p) => (
+              <button
+                key={p}
+                onClick={() => setPeriod(p)}
+                className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+                  period === p
+                    ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {t(`periods.${p}`)}
+              </button>
+            ))}
+          </div>
+          <p className="text-[11px] text-slate-400 px-1">
+            {periodRange.start.toLocaleDateString(language === 'ar' ? 'ar-DZ' : 'fr-FR', {
+              weekday: 'short',
+              day: '2-digit',
+              month: '2-digit',
+            })}{' '}
+            01h00 →{' '}
+            {periodRange.end.toLocaleDateString(language === 'ar' ? 'ar-DZ' : 'fr-FR', {
+              weekday: 'short',
+              day: '2-digit',
+              month: '2-digit',
+            })}{' '}
+            01h00
+          </p>
         </div>
       </div>
 
