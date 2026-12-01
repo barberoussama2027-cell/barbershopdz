@@ -266,25 +266,27 @@ export const BarbersPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Boutons Acomptes Fixes (-100, -200, -500 DA) */}
-              <div className="flex items-center justify-between gap-2 pt-1">
-                <span className="text-[11px] text-slate-400 flex items-center gap-1">
-                  <MinusCircle className="w-3.5 h-3.5 text-rose-400" />
-                  {t('advances.shortLabel')}:
-                </span>
-                <div className="flex items-center gap-1.5">
-                  {([100, 200, 500] as AdvanceAmount[]).map((amt) => (
-                    <button
-                      key={amt}
-                      type="button"
-                      onClick={() => void handleQuickAdvance(b, amt)}
-                      className="px-2 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-[11px] font-bold text-rose-300 transition cursor-pointer"
-                    >
-                      -{amt}
-                    </button>
-                  ))}
+              {/* Boutons Acomptes Fixes (-100, -200, -500 DA) — Coiffeurs uniquement */}
+              {b.role !== 'gerant' && (
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <span className="text-[11px] text-slate-400 flex items-center gap-1">
+                    <MinusCircle className="w-3.5 h-3.5 text-rose-400" />
+                    {t('advances.shortLabel')}:
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    {([100, 200, 500] as AdvanceAmount[]).map((amt) => (
+                      <button
+                        key={amt}
+                        type="button"
+                        onClick={() => void handleQuickAdvance(b, amt)}
+                        className="px-2 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-[11px] font-bold text-rose-300 transition cursor-pointer"
+                      >
+                        -{amt}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Total cumulé */}
               <div className="flex items-center justify-between text-xs px-2 py-1.5 rounded-lg bg-slate-950/40 text-slate-400">
