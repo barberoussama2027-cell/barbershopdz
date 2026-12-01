@@ -1,53 +1,63 @@
 import React, { useMemo, useState } from 'react';
-import { Scissors, CheckCircle2, ShieldCheck, Clock, Sparkles, X } from 'lucide-react';
+import { Scissors, CheckCircle2, ShieldCheck, Clock, Sparkles, X, MinusCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSalonData } from '../context/SalonDataContext';
 import { useLanguage } from '../context/LanguageContext';
-import type { Service } from '../types';
+import type { AdvanceAmount, Service } from '../types';
 import { BarberLogo } from '../components/BarberLogo';
-import { getPeriodRange } from '../lib/periods';
+import { getBarberPeriodEarnings } from '../lib/periods';
 
 export const BarberPosPage: React.FC = () => {
   const { profile } = useAuth();
-  const { services, transactions, recordTransaction } = useSalonData();
+  const { services, transactions, advances, recordTransaction, recordAdvance } = useSalonData();
   const { language, t, formatDZD } = useLanguage();
 
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [advancing, setAdvancing] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const isGerant = profile?.role === 'gerant';
   const activeServices = useMemo(() => services.filter((s) => s.is_active), [services]);
 
-  // Isolation stricte : uniquement les transactions de ce coiffeur
+  // Isolation stricte : uniquement les transactions et acomptes de ce poste
   const myTransactions = useMemo(
     () => transactions.filter((tx) => tx.barber_id === profile?.id),
     [transactions, profile?.id]
   );
 
+  const myAdvances = useMemo(
+    () => advances.filter((adv) => adv.barber_id === profile?.id),
+    [advances, profile?.id]
+  );
+
   const personalStats = useMemo(() => {
-    const dayRange = getPeriodRange('day');
-    const weekRange = getPeriodRange('week');
-    const monthRange = getPeriodRange('month');
-
-    const inRange = (createdAt: string, range: { start: Date; end: Date }) => {
-      const d = new Date(createdAt);
-      return d >= range.start && d < range.end;
-    };
-
-    const todayTxs = myTransactions.filter((tx) => inRange(tx.created_at, dayRange));
-    const weekTxs = myTransactions.filter((tx) => inRange(tx.created_at, weekRange));
-    const monthTxs = myTransactions.filter((tx) => inRange(tx.created_at, monthRange));
-
+    if (!profile) {
+      return {
+        todayEarnings: 0,
+        weekEarnings: 0,
+        monthEarnings: 0,
+        todayAdvances: 0,
+        weekAdvances: 0,
+        monthAdvances: 0,
+        todayCuts: 0,
+        weekCuts: 0,
+        monthCuts: 0,
+      };
+    }
+    const p = getBarberPeriodEarnings(transactions, profile.id, advances);
     return {
-      todayEarnings: todayTxs.reduce((s, tx) => s + Number(tx.barber_share), 0),
-      weekEarnings: weekTxs.reduce((s, tx) => s + Number(tx.barber_share), 0),
-      monthEarnings: monthTxs.reduce((s, tx) => s + Number(tx.barber_share), 0),
-      todayCuts: todayTxs.length,
-      weekCuts: weekTxs.length,
-      monthCuts: monthTxs.length,
+      todayEarnings: p.day.barberShare,
+      weekEarnings: p.week.barberShare,
+      monthEarnings: p.month.barberShare,
+      todayAdvances: p.day.advances,
+      weekAdvances: p.week.advances,
+      monthAdvances: p.month.advances,
+      todayCuts: p.day.cuts,
+      weekCuts: p.week.cuts,
+      monthCuts: p.month.cuts,
     };
-  }, [myTransactions]);
+  }, [transactions, advances, profile]);
 
   const handleConfirm = async () => {
     if (!selectedService) return;
@@ -57,6 +67,19 @@ export const BarberPosPage: React.FC = () => {
     if (!res.error) {
       setSelectedService(null);
       setToast(t('pos.successToast'));
+      setTimeout(() => setToast(null), 2800);
+    }
+  };
+
+  const handleAdvance = async (amount: AdvanceAmount) => {
+    if (advancing) return;
+    const confirmMsg = t('advances.confirmTake').replace('{amount}', String(amount));
+    if (!window.confirm(confirmMsg)) return;
+    setAdvancing(true);
+    const res = await recordAdvance(amount);
+    setAdvancing(false);
+    if (!res.error) {
+      setToast(t('advances.addedToast').replace('{amount}', String(amount)));
       setTimeout(() => setToast(null), 2800);
     }
   };
@@ -161,6 +184,11 @@ export const BarberPosPage: React.FC = () => {
               <p className="text-[10px] text-slate-400 mt-0.5">
                 {personalStats.todayCuts} {t('pos.todayCuts').toLowerCase()}
               </p>
+              {personalStats.todayAdvances > 0 && (
+                <p className="text-[10px] text-rose-400 font-semibold mt-0.5">
+                  -{formatDZD(personalStats.todayAdvances)} {t('advances.shortLabel')}
+                </p>
+              )}
             </div>
             <div className="rounded-2xl bg-slate-900/90 border border-amber-500/30 p-3.5 shadow-lg">
               <p className="text-[11px] text-slate-400 font-medium">{t('pos.weekEarnings')}</p>
@@ -170,6 +198,11 @@ export const BarberPosPage: React.FC = () => {
               <p className="text-[10px] text-slate-400 mt-0.5">
                 {personalStats.weekCuts} {t('pos.weekCuts').toLowerCase()}
               </p>
+              {personalStats.weekAdvances > 0 && (
+                <p className="text-[10px] text-rose-400 font-semibold mt-0.5">
+                  -{formatDZD(personalStats.weekAdvances)} {t('advances.shortLabel')}
+                </p>
+              )}
             </div>
             <div className="rounded-2xl bg-slate-900/90 border border-sky-500/30 p-3.5 shadow-lg">
               <p className="text-[11px] text-slate-400 font-medium">{t('pos.monthEarnings')}</p>
@@ -179,7 +212,54 @@ export const BarberPosPage: React.FC = () => {
               <p className="text-[10px] text-slate-400 mt-0.5">
                 {personalStats.monthCuts} {t('pos.monthCuts').toLowerCase()}
               </p>
+              {personalStats.monthAdvances > 0 && (
+                <p className="text-[10px] text-rose-400 font-semibold mt-0.5">
+                  -{formatDZD(personalStats.monthAdvances)} {t('advances.shortLabel')}
+                </p>
+              )}
             </div>
+          </div>
+
+          {/* Fixed Advances (-100, -200, -500 DZD) */}
+          <div className="rounded-2xl bg-slate-900/90 border border-rose-500/25 p-4 space-y-3 shadow-lg">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="font-semibold text-white text-xs sm:text-sm flex items-center gap-2">
+                <MinusCircle className="w-4 h-4 text-rose-400" />
+                {t('advances.takeTitle')}
+              </h3>
+              <span className="text-[10px] text-slate-400">{t('advances.deductNotice')}</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2.5">
+              {([100, 200, 500] as AdvanceAmount[]).map((amt) => (
+                <button
+                  key={amt}
+                  type="button"
+                  disabled={advancing}
+                  onClick={() => void handleAdvance(amt)}
+                  className="py-2.5 px-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 font-bold text-xs sm:text-sm transition cursor-pointer disabled:opacity-50"
+                >
+                  -{amt} DA
+                </button>
+              ))}
+            </div>
+            {myAdvances.length > 0 && (
+              <div className="pt-2 border-t border-slate-800/80 space-y-1.5 max-h-28 overflow-y-auto">
+                {myAdvances.slice(0, 5).map((adv) => (
+                  <div
+                    key={adv.id}
+                    className="flex items-center justify-between text-[11px] text-slate-400"
+                  >
+                    <span>
+                      {new Date(adv.created_at).toLocaleString(
+                        language === 'ar' ? 'ar-DZ' : 'fr-FR',
+                        { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }
+                      )}
+                    </span>
+                    <span className="font-bold text-rose-400">-{formatDZD(adv.amount)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Recent Cuts List */}
