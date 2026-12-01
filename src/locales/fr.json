@@ -42,6 +42,7 @@
     "dashboard": "Tableau de bord",
     "barbers": "Postes & Coiffeurs",
     "expenses": "Dépenses",
+    "credits": "Crédits",
     "settings": "Paramètres",
     "caisse": "Ma Caisse",
     "quickPos": "Saisie Rapide",
@@ -160,5 +161,31 @@
     "myHistory": "Mes Dernières Prestations",
     "lockedNotice": "Verrouillé : Seul le gérant peut annuler ou modifier une prestation.",
     "privacyNote": "Espace personnel sécurisé — Seuls vos propres gains sont visibles."
+  },
+  "credits": {
+    "title": "Gestion des Crédits",
+    "subtitle": "Suivez les crédits clients par nom, date et montant",
+    "addCredit": "Ajouter un crédit",
+    "editCredit": "Modifier le crédit",
+    "clientName": "Nom du client",
+    "clientNamePlaceholder": "Ex: Walid, Nabil...",
+    "amount": "Montant (DZD)",
+    "notesPlaceholder": "Ex: Coupe + barbe, numéro de téléphone...",
+    "totalPending": "Total Crédits en cours",
+    "totalPaid": "Total Crédits réglés",
+    "pendingCount": "Clients en attente",
+    "searchByName": "Rechercher par nom...",
+    "paidBadge": "Payé",
+    "pendingBadge": "En attente",
+    "markPaid": "Marquer payé",
+    "markUnpaid": "Annuler",
+    "deleteConfirm": "Supprimer définitivement ce crédit ?",
+    "invalidInput": "Veuillez saisir un nom, une date et un montant valide.",
+    "sqlSyncNotice": "Stockage local actif : exécutez la table SQL « credits » (dans supabase/schema.sql) sur Supabase pour synchroniser les crédits dans le cloud.",
+    "filter": {
+      "all": "Tous",
+      "pending": "En attente",
+      "paid": "Payés"
+    }
   }
 }
