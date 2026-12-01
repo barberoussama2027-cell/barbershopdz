@@ -20,22 +20,24 @@ export const DAY_START_HOUR = 8;
 export const DAY_END_HOUR = 1;
 
 /**
- * Retourne la Date de début de la "journée salon" courante (08h00).
- * Si l'heure actuelle est entre 00h00 et 00h59 (< 01h00),
- * on appartient encore à la journée de la veille (qui a commencé hier à 08h00).
+ * Retourne la Date de début de la "journée salon" courante.
+ * La coupure entre deux journées se fait à 01h00 du matin :
+ * - Entre 00h00 et 00h59 (< 01h00), on appartient encore à la veille.
+ * - À partir de 01h00, on appartient à la nouvelle journée (jusqu'à 01h00 le lendemain),
+ *   ce qui évite tout "trou" entre 01h00 et 08h00 si une prestation est saisie tôt le matin.
  */
 export function getSalonDayStart(now: Date = new Date()): Date {
   const d = new Date(now);
   if (d.getHours() < DAY_END_HOUR) {
     d.setDate(d.getDate() - 1);
   }
-  d.setHours(DAY_START_HOUR, 0, 0, 0);
+  d.setHours(DAY_END_HOUR, 0, 0, 0);
   return d;
 }
 
 /**
  * Retourne la Date de début de la semaine salon courante.
- * Samedi à 08h00.
+ * Samedi à 01h00 (fin du vendredi soir) jusqu'au samedi suivant à 01h00.
  */
 export function getSalonWeekStart(now: Date = new Date()): Date {
   const dayStart = getSalonDayStart(now);
@@ -48,20 +50,20 @@ export function getSalonWeekStart(now: Date = new Date()): Date {
 
 /**
  * Retourne la Date de début du mois salon courant.
- * 1er du mois à 08h00.
+ * 1er du mois à 01h00.
  */
 export function getSalonMonthStart(now: Date = new Date()): Date {
   const dayStart = getSalonDayStart(now);
-  return new Date(dayStart.getFullYear(), dayStart.getMonth(), 1, DAY_START_HOUR, 0, 0, 0);
+  return new Date(dayStart.getFullYear(), dayStart.getMonth(), 1, DAY_END_HOUR, 0, 0, 0);
 }
 
 /**
  * Retourne la Date de début de l'année salon courante.
- * 1er janvier à 08h00.
+ * 1er janvier à 01h00.
  */
 export function getSalonYearStart(now: Date = new Date()): Date {
   const dayStart = getSalonDayStart(now);
-  return new Date(dayStart.getFullYear(), 0, 1, DAY_START_HOUR, 0, 0, 0);
+  return new Date(dayStart.getFullYear(), 0, 1, DAY_END_HOUR, 0, 0, 0);
 }
 
 /**
