@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import type {
   AdvanceAmount,
+  Appointment,
+  AppointmentStatus,
   BarberAdvance,
   Credit,
   Expense,
@@ -14,6 +16,7 @@ import type {
 import { createEphemeralSupabaseClient, supabase } from '../lib/supabase/client';
 import {
   DEMO_ADVANCES,
+  DEMO_APPOINTMENTS,
   DEMO_CREDITS,
   DEMO_EXPENSES,
   DEMO_PROFILES,
@@ -56,6 +59,16 @@ interface SaveCreditInput {
   notes?: string;
 }
 
+interface SaveAppointmentInput {
+  id?: string;
+  client_first_name: string;
+  client_last_name: string;
+  phone: string;
+  appointment_at: string;
+  reminder_minutes: number;
+  notes?: string;
+}
+
 interface SaveServiceInput {
   id?: string;
   name_fr: string;
@@ -74,8 +87,10 @@ interface SalonDataContextValue {
   expenses: Expense[];
   credits: Credit[];
   advances: BarberAdvance[];
+  appointments: Appointment[];
   creditsLocalFallback: boolean;
   advancesLocalFallback: boolean;
+  appointmentsLocalFallback: boolean;
   loadingData: boolean;
   reloadAll: () => Promise<void>;
   recordTransaction: (service: Service, barberId?: string) => Promise<{ error: string | null }>;
@@ -89,6 +104,9 @@ interface SalonDataContextValue {
   saveCredit: (input: SaveCreditInput) => Promise<{ error: string | null }>;
   toggleCreditPaid: (credit: Credit) => Promise<{ error: string | null }>;
   deleteCredit: (id: string) => Promise<{ error: string | null }>;
+  saveAppointment: (input: SaveAppointmentInput) => Promise<{ error: string | null }>;
+  updateAppointmentStatus: (id: string, status: AppointmentStatus) => Promise<{ error: string | null }>;
+  deleteAppointment: (id: string) => Promise<{ error: string | null }>;
   updateSalonName: (salonName: string) => Promise<{ error: string | null }>;
   saveService: (input: SaveServiceInput) => Promise<{ error: string | null }>;
   deleteService: (id: string) => Promise<{ error: string | null }>;
@@ -107,6 +125,8 @@ const LS_KEYS = {
   creditsFallback: 'barbershopdz_credits_local',
   advances: 'barbershopdz_demo_advances',
   advancesFallback: 'barbershopdz_advances_local',
+  appointments: 'barbershopdz_demo_appointments',
+  appointmentsFallback: 'barbershopdz_appointments_local',
 };
 
 function readLS<T>(key: string, fallback: T): T {
@@ -128,8 +148,10 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [credits, setCredits] = useState<Credit[]>([]);
   const [advances, setAdvances] = useState<BarberAdvance[]>([]);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [creditsLocalFallback, setCreditsLocalFallback] = useState(false);
   const [advancesLocalFallback, setAdvancesLocalFallback] = useState(false);
+  const [appointmentsLocalFallback, setAppointmentsLocalFallback] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
 
   const reloadAll = useCallback(async () => {
@@ -138,6 +160,7 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setExpenses([]);
       setCredits([]);
       setAdvances([]);
+      setAppointments([]);
       setProfiles([]);
       return;
     }
@@ -152,6 +175,7 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const allExpenses = readLS(LS_KEYS.expenses, DEMO_EXPENSES);
       const allCredits = readLS(LS_KEYS.credits, DEMO_CREDITS);
       const allAdvances = readLS(LS_KEYS.advances, DEMO_ADVANCES);
+      const allAppointments = readLS(LS_KEYS.appointments, DEMO_APPOINTMENTS);
 
       setSalonSettings(settings);
       setServices(allServices);
@@ -163,15 +187,18 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setExpenses(allExpenses);
         setCredits(allCredits);
         setAdvances(allAdvances);
+        setAppointments(allAppointments);
       } else {
         setProfiles([profile]);
         setTransactions(allTransactions.filter((t) => t.barber_id === profile.id));
         setExpenses([]);
         setCredits([]);
         setAdvances(allAdvances.filter((a) => a.barber_id === profile.id));
+        setAppointments([]);
       }
       setCreditsLocalFallback(false);
       setAdvancesLocalFallback(false);
+      setAppointmentsLocalFallback(false);
       setLoadingData(false);
       return;
     }
@@ -214,9 +241,10 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
 
       if (profile.role === 'gerant') {
-        const [expRes, credRes] = await Promise.all([
+        const [expRes, credRes, aptRes] = await Promise.all([
           supabase.from('expenses').select('*').order('expense_date', { ascending: false }),
           supabase.from('credits').select('*').order('credit_date', { ascending: false }),
+          supabase.from('appointments').select('*').order('appointment_at', { ascending: true }),
         ]);
         if (expRes.data) setExpenses(expRes.data as Expense[]);
         if (credRes.error) {
@@ -227,10 +255,19 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           setCreditsLocalFallback(false);
           setCredits((credRes.data ?? []) as Credit[]);
         }
+        if (aptRes.error) {
+          setAppointmentsLocalFallback(true);
+          setAppointments(readLS(LS_KEYS.appointmentsFallback, [] as Appointment[]));
+        } else {
+          setAppointmentsLocalFallback(false);
+          setAppointments((aptRes.data ?? []) as Appointment[]);
+        }
       } else {
         setExpenses([]);
         setCredits([]);
+        setAppointments([]);
         setCreditsLocalFallback(false);
+        setAppointmentsLocalFallback(false);
       }
     } finally {
       setLoadingData(false);
@@ -801,6 +838,127 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [advancesLocalFallback, isDemoMode, reloadAll]
   );
 
+  const saveAppointment = useCallback(
+    async (input: SaveAppointmentInput): Promise<{ error: string | null }> => {
+      if (!profile) return { error: 'Non connecté' };
+      const useLocal = isDemoMode || appointmentsLocalFallback;
+
+      if (useLocal) {
+        const key = isDemoMode ? LS_KEYS.appointments : LS_KEYS.appointmentsFallback;
+        const fallback = isDemoMode ? DEMO_APPOINTMENTS : ([] as Appointment[]);
+        const allApts = readLS(key, fallback);
+        let next: Appointment[];
+        if (input.id) {
+          next = allApts.map((a) =>
+            a.id === input.id
+              ? {
+                  ...a,
+                  client_first_name: input.client_first_name.trim(),
+                  client_last_name: input.client_last_name.trim(),
+                  phone: input.phone.trim(),
+                  appointment_at: input.appointment_at,
+                  reminder_minutes: input.reminder_minutes,
+                  notes: input.notes?.trim() || null,
+                }
+              : a
+          );
+        } else {
+          const newApt: Appointment = {
+            id: `apt-${Date.now()}`,
+            client_first_name: input.client_first_name.trim(),
+            client_last_name: input.client_last_name.trim(),
+            phone: input.phone.trim(),
+            appointment_at: input.appointment_at,
+            reminder_minutes: input.reminder_minutes,
+            status: 'scheduled',
+            notes: input.notes?.trim() || null,
+            created_by: profile.id,
+            created_at: new Date().toISOString(),
+          };
+          next = [newApt, ...allApts];
+        }
+        localStorage.setItem(key, JSON.stringify(next));
+        setAppointments(next);
+        return { error: null };
+      }
+
+      if (!supabase) return { error: 'Supabase non configuré' };
+      if (input.id) {
+        const { error } = await supabase
+          .from('appointments')
+          .update({
+            client_first_name: input.client_first_name.trim(),
+            client_last_name: input.client_last_name.trim(),
+            phone: input.phone.trim(),
+            appointment_at: input.appointment_at,
+            reminder_minutes: input.reminder_minutes,
+            notes: input.notes?.trim() || null,
+          })
+          .eq('id', input.id);
+        if (error) return { error: error.message };
+      } else {
+        const { error } = await supabase.from('appointments').insert({
+          client_first_name: input.client_first_name.trim(),
+          client_last_name: input.client_last_name.trim(),
+          phone: input.phone.trim(),
+          appointment_at: input.appointment_at,
+          reminder_minutes: input.reminder_minutes,
+          status: 'scheduled',
+          notes: input.notes?.trim() || null,
+          created_by: profile.id,
+        });
+        if (error) return { error: error.message };
+      }
+      await reloadAll();
+      return { error: null };
+    },
+    [appointmentsLocalFallback, isDemoMode, profile, reloadAll]
+  );
+
+  const updateAppointmentStatus = useCallback(
+    async (id: string, status: AppointmentStatus): Promise<{ error: string | null }> => {
+      const useLocal = isDemoMode || appointmentsLocalFallback;
+      if (useLocal) {
+        const key = isDemoMode ? LS_KEYS.appointments : LS_KEYS.appointmentsFallback;
+        const fallback = isDemoMode ? DEMO_APPOINTMENTS : ([] as Appointment[]);
+        const allApts = readLS(key, fallback);
+        const next = allApts.map((a) => (a.id === id ? { ...a, status } : a));
+        localStorage.setItem(key, JSON.stringify(next));
+        setAppointments(next);
+        return { error: null };
+      }
+
+      if (!supabase) return { error: 'Supabase non configuré' };
+      const { error } = await supabase.from('appointments').update({ status }).eq('id', id);
+      if (error) return { error: error.message };
+      await reloadAll();
+      return { error: null };
+    },
+    [appointmentsLocalFallback, isDemoMode, reloadAll]
+  );
+
+  const deleteAppointment = useCallback(
+    async (id: string): Promise<{ error: string | null }> => {
+      const useLocal = isDemoMode || appointmentsLocalFallback;
+      if (useLocal) {
+        const key = isDemoMode ? LS_KEYS.appointments : LS_KEYS.appointmentsFallback;
+        const fallback = isDemoMode ? DEMO_APPOINTMENTS : ([] as Appointment[]);
+        const allApts = readLS(key, fallback);
+        const next = allApts.filter((a) => a.id !== id);
+        localStorage.setItem(key, JSON.stringify(next));
+        setAppointments(next);
+        return { error: null };
+      }
+
+      if (!supabase) return { error: 'Supabase non configuré' };
+      const { error } = await supabase.from('appointments').delete().eq('id', id);
+      if (error) return { error: error.message };
+      await reloadAll();
+      return { error: null };
+    },
+    [appointmentsLocalFallback, isDemoMode, reloadAll]
+  );
+
   return (
     <SalonDataContext.Provider
       value={{
@@ -811,8 +969,10 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         expenses,
         credits,
         advances,
+        appointments,
         creditsLocalFallback,
         advancesLocalFallback,
+        appointmentsLocalFallback,
         loadingData,
         reloadAll,
         recordTransaction,
@@ -826,6 +986,9 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         saveCredit,
         toggleCreditPaid,
         deleteCredit,
+        saveAppointment,
+        updateAppointmentStatus,
+        deleteAppointment,
         updateSalonName,
         saveService,
         deleteService,
