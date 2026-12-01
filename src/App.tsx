@@ -8,6 +8,7 @@ import { ManagerDashboardPage } from './pages/ManagerDashboardPage';
 import { BarbersPage } from './pages/BarbersPage';
 import { ExpensesPage } from './pages/ExpensesPage';
 import { CreditsPage } from './pages/CreditsPage';
+import { AppointmentsPage } from './pages/AppointmentsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { BarberPosPage } from './pages/BarberPosPage';
 
@@ -43,6 +44,7 @@ const AppRouter: React.FC = () => {
       {managerTab === 'barbers' && <BarbersPage />}
       {managerTab === 'expenses' && <ExpensesPage />}
       {managerTab === 'credits' && <CreditsPage />}
+      {managerTab === 'appointments' && <AppointmentsPage />}
       {managerTab === 'settings' && <SettingsPage />}
     </Layout>
   );
