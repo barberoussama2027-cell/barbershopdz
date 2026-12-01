@@ -227,13 +227,13 @@ export const ManagerDashboardPage: React.FC = () => {
           <p className="text-sm text-slate-400 mt-1">{t('dashboard.subtitle')}</p>
         </div>
 
-        <div className="flex flex-col sm:items-end gap-1.5 self-start sm:self-auto">
-          <div className="inline-flex p-1 rounded-2xl bg-slate-900/90 border border-amber-500/20 shadow-inner">
+        <div className="flex flex-col sm:items-end gap-1.5 w-full sm:w-auto">
+          <div className="grid grid-cols-2 sm:inline-flex gap-1 sm:gap-0 p-1 rounded-2xl bg-slate-900/90 border border-amber-500/20 shadow-inner w-full sm:w-auto">
             {periods.map((p) => (
               <button
                 key={p}
                 onClick={() => setPeriod(p)}
-                className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${
+                className={`px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer text-center ${
                   period === p
                     ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
                     : 'text-slate-400 hover:text-white'
@@ -344,7 +344,7 @@ export const ManagerDashboardPage: React.FC = () => {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
           {dailyStationGross.map(({ profile: p, gross, cuts }) => (
             <div
               key={p.id}
@@ -427,10 +427,10 @@ export const ManagerDashboardPage: React.FC = () => {
                 key={barber.id}
                 className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/80 space-y-2.5 hover:border-slate-700 transition"
               >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-semibold text-sm text-white flex items-center gap-2">
-                      <span>{barber.full_name}</span>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-sm text-white flex items-center gap-1.5 flex-wrap">
+                      <span className="truncate">{barber.full_name}</span>
                       {barber.role === 'gerant' && (
                         <span className="text-[10px] uppercase tracking-wider bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded-md font-bold">
                           {t('roles.gerant')}
@@ -440,11 +440,11 @@ export const ManagerDashboardPage: React.FC = () => {
                         ({barber.commission_rate}%)
                       </span>
                     </p>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-slate-400 truncate">
                       {barber.station_name || '-'} • {cuts} {t('barbers.cutsCount').toLowerCase()} ({t(`periods.${period}`)})
                     </p>
                   </div>
-                  <div className="text-end">
+                  <div className="text-end shrink-0">
                     <p className="text-sm font-bold text-white">{formatDZD(revenue)}</p>
                     <p className="text-[11px] text-slate-400">
                       <span className="text-sky-400 font-medium">{formatDZD(barberShare)}</span> /{' '}
