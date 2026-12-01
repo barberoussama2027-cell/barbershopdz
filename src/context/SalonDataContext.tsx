@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import type {
+  AdvanceAmount,
+  BarberAdvance,
   Credit,
   Expense,
   ExpenseCategory,
@@ -11,6 +13,7 @@ import type {
 } from '../types';
 import { createEphemeralSupabaseClient, supabase } from '../lib/supabase/client';
 import {
+  DEMO_ADVANCES,
   DEMO_CREDITS,
   DEMO_EXPENSES,
   DEMO_PROFILES,
@@ -70,10 +73,14 @@ interface SalonDataContextValue {
   transactions: Transaction[];
   expenses: Expense[];
   credits: Credit[];
+  advances: BarberAdvance[];
   creditsLocalFallback: boolean;
+  advancesLocalFallback: boolean;
   loadingData: boolean;
   reloadAll: () => Promise<void>;
   recordTransaction: (service: Service, barberId?: string) => Promise<{ error: string | null }>;
+  recordAdvance: (amount: AdvanceAmount, barberId?: string, notes?: string) => Promise<{ error: string | null }>;
+  deleteAdvance: (id: string) => Promise<{ error: string | null }>;
   createBarber: (input: CreateBarberInput) => Promise<{ error: string | null }>;
   updateBarber: (input: UpdateBarberInput) => Promise<{ error: string | null }>;
   deleteBarber: (id: string) => Promise<{ error: string | null }>;
@@ -98,6 +105,8 @@ const LS_KEYS = {
   expenses: 'barbershopdz_demo_expenses',
   credits: 'barbershopdz_demo_credits',
   creditsFallback: 'barbershopdz_credits_local',
+  advances: 'barbershopdz_demo_advances',
+  advancesFallback: 'barbershopdz_advances_local',
 };
 
 function readLS<T>(key: string, fallback: T): T {
@@ -118,7 +127,9 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [credits, setCredits] = useState<Credit[]>([]);
+  const [advances, setAdvances] = useState<BarberAdvance[]>([]);
   const [creditsLocalFallback, setCreditsLocalFallback] = useState(false);
+  const [advancesLocalFallback, setAdvancesLocalFallback] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
 
   const reloadAll = useCallback(async () => {
@@ -126,6 +137,7 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setTransactions([]);
       setExpenses([]);
       setCredits([]);
+      setAdvances([]);
       setProfiles([]);
       return;
     }
@@ -139,6 +151,7 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const allTransactions = readLS(LS_KEYS.transactions, getDemoTransactions());
       const allExpenses = readLS(LS_KEYS.expenses, DEMO_EXPENSES);
       const allCredits = readLS(LS_KEYS.credits, DEMO_CREDITS);
+      const allAdvances = readLS(LS_KEYS.advances, DEMO_ADVANCES);
 
       setSalonSettings(settings);
       setServices(allServices);
@@ -149,13 +162,16 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setTransactions(allTransactions);
         setExpenses(allExpenses);
         setCredits(allCredits);
+        setAdvances(allAdvances);
       } else {
         setProfiles([profile]);
         setTransactions(allTransactions.filter((t) => t.barber_id === profile.id));
         setExpenses([]);
         setCredits([]);
+        setAdvances(allAdvances.filter((a) => a.barber_id === profile.id));
       }
       setCreditsLocalFallback(false);
+      setAdvancesLocalFallback(false);
       setLoadingData(false);
       return;
     }
@@ -166,7 +182,7 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
 
     try {
-      const [settingsRes, servicesRes, profilesRes, txRes] = await Promise.all([
+      const [settingsRes, servicesRes, profilesRes, txRes, advRes] = await Promise.all([
         supabase.from('salon_settings').select('*').eq('id', 1).single(),
         supabase.from('services').select('*').order('sort_order', { ascending: true }),
         supabase.from('profiles').select('*').order('created_at', { ascending: true }),
@@ -175,12 +191,27 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           .select('*')
           .order('created_at', { ascending: false })
           .limit(2000),
+        supabase
+          .from('barber_advances')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(1000),
       ]);
 
       if (settingsRes.data) setSalonSettings(settingsRes.data as SalonSettings);
       if (servicesRes.data) setServices(servicesRes.data as Service[]);
       if (profilesRes.data) setProfiles(profilesRes.data as Profile[]);
       if (txRes.data) setTransactions(txRes.data as Transaction[]);
+      if (advRes.error) {
+        setAdvancesLocalFallback(true);
+        const localAdvs = readLS(LS_KEYS.advancesFallback, [] as BarberAdvance[]);
+        setAdvances(
+          profile.role === 'gerant' ? localAdvs : localAdvs.filter((a) => a.barber_id === profile.id)
+        );
+      } else {
+        setAdvancesLocalFallback(false);
+        setAdvances((advRes.data ?? []) as BarberAdvance[]);
+      }
 
       if (profile.role === 'gerant') {
         const [expRes, credRes] = await Promise.all([
@@ -698,6 +729,73 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [creditsLocalFallback, isDemoMode, reloadAll]
   );
 
+  const recordAdvance = useCallback(
+    async (
+      amount: AdvanceAmount,
+      barberId?: string,
+      notes?: string
+    ): Promise<{ error: string | null }> => {
+      if (!profile) return { error: 'Non connecté' };
+      const targetBarberId = barberId ?? profile.id;
+      const useLocal = isDemoMode || advancesLocalFallback;
+
+      if (useLocal) {
+        const key = isDemoMode ? LS_KEYS.advances : LS_KEYS.advancesFallback;
+        const fallback = isDemoMode ? DEMO_ADVANCES : ([] as BarberAdvance[]);
+        const allAdv = readLS(key, fallback);
+        const newAdv: BarberAdvance = {
+          id: `adv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          barber_id: targetBarberId,
+          amount,
+          notes: notes?.trim() || null,
+          created_by: profile.id,
+          created_at: new Date().toISOString(),
+        };
+        const next = [newAdv, ...allAdv];
+        localStorage.setItem(key, JSON.stringify(next));
+        setAdvances(
+          profile.role === 'gerant' ? next : next.filter((a) => a.barber_id === profile.id)
+        );
+        return { error: null };
+      }
+
+      if (!supabase) return { error: 'Supabase non configuré' };
+      const { error } = await supabase.from('barber_advances').insert({
+        barber_id: targetBarberId,
+        amount,
+        notes: notes?.trim() || null,
+        created_by: profile.id,
+      });
+      if (error) return { error: error.message };
+      await reloadAll();
+      return { error: null };
+    },
+    [advancesLocalFallback, isDemoMode, profile, reloadAll]
+  );
+
+  const deleteAdvance = useCallback(
+    async (id: string): Promise<{ error: string | null }> => {
+      const useLocal = isDemoMode || advancesLocalFallback;
+
+      if (useLocal) {
+        const key = isDemoMode ? LS_KEYS.advances : LS_KEYS.advancesFallback;
+        const fallback = isDemoMode ? DEMO_ADVANCES : ([] as BarberAdvance[]);
+        const allAdv = readLS(key, fallback);
+        const next = allAdv.filter((a) => a.id !== id);
+        localStorage.setItem(key, JSON.stringify(next));
+        setAdvances(next);
+        return { error: null };
+      }
+
+      if (!supabase) return { error: 'Supabase non configuré' };
+      const { error } = await supabase.from('barber_advances').delete().eq('id', id);
+      if (error) return { error: error.message };
+      await reloadAll();
+      return { error: null };
+    },
+    [advancesLocalFallback, isDemoMode, reloadAll]
+  );
+
   return (
     <SalonDataContext.Provider
       value={{
@@ -707,10 +805,14 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         transactions,
         expenses,
         credits,
+        advances,
         creditsLocalFallback,
+        advancesLocalFallback,
         loadingData,
         reloadAll,
         recordTransaction,
+        recordAdvance,
+        deleteAdvance,
         createBarber,
         updateBarber,
         deleteBarber,
