@@ -1,4 +1,4 @@
-import type { Credit, Expense, Profile, SalonSettings, Service, Transaction } from '../types';
+import type { BarberAdvance, Credit, Expense, Profile, SalonSettings, Service, Transaction } from '../types';
 
 export const DEMO_SALON_SETTINGS: SalonSettings = {
   id: 1,
@@ -274,5 +274,24 @@ export const DEMO_CREDITS: Credit[] = [
     notes: 'Réglé en espèces',
     created_at: new Date().toISOString(),
     created_by: 'demo-gerant-1',
+  },
+];
+
+export const DEMO_ADVANCES: BarberAdvance[] = [
+  {
+    id: 'adv-1',
+    barber_id: 'demo-coiffeur-1',
+    amount: 200,
+    notes: null,
+    created_at: new Date().toISOString(),
+    created_by: 'demo-coiffeur-1',
+  },
+  {
+    id: 'adv-2',
+    barber_id: 'demo-coiffeur-2',
+    amount: 500,
+    notes: null,
+    created_at: new Date(Date.now() - 2 * 86400000).toISOString(),
+    created_by: 'demo-coiffeur-2',
   },
 ];
