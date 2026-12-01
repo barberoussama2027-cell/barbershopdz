@@ -43,6 +43,7 @@
     "barbers": "الحلاقون والكراسي",
     "expenses": "المصاريف",
     "credits": "الديون",
+    "appointments": "المواعيد",
     "settings": "الإعدادات",
     "caisse": "كرسيي",
     "quickPos": "تسجيل سريع",
@@ -197,5 +198,49 @@
     "addedToast": "تم تسجيل تسبيق -{amount} دج",
     "historyTitle": "متابعة التسبيقات (الحلاقون)",
     "deleteConfirm": "هل تريد حذف هذا التسبيق؟ سيتم إرجاع المبلغ لحصة الحلاق."
+  },
+  "appointments": {
+    "title": "مواعيد الزبائن",
+    "subtitle": "تسجيل مواعيد الهاتف مع تذكير تلقائي قبل الموعد",
+    "addAppointment": "موعد جديد",
+    "editAppointment": "تعديل الموعد",
+    "enableAlerts": "تفعيل التنبيهات",
+    "kpiToday": "مواعيد اليوم",
+    "kpiUpcoming": "القادمة",
+    "kpiReminders": "تذكيرات نشطة",
+    "searchPlaceholder": "بحث بالاسم، اللقب أو رقم الهاتف...",
+    "firstName": "الاسم",
+    "lastName": "اللقب",
+    "phone": "رقم الهاتف",
+    "time": "الساعة",
+    "reminderLabel": "التذكير قبل الموعد",
+    "notesPlaceholder": "مثال: حلاقة + لحية...",
+    "call": "اتصال",
+    "markDone": "تم الحضور",
+    "markCancelled": "إلغاء",
+    "reminderBannerTitle": "تذكير بموعد",
+    "invalidInput": "يرجى إدخال الاسم، اللقب، الهاتف، التاريخ والساعة.",
+    "deleteConfirm": "هل تريد حذف هذا الموعد نهائياً؟",
+    "sqlSyncNotice": "التخزين المحلي مفعل: قم بتنفيذ جدول SQL « appointments » (الموجود في supabase/schema.sql) داخل Supabase لمزامنة المواعيد سحابياً.",
+    "reminders": {
+      "m15": "قبل 15 دقيقة",
+      "m30": "قبل 30 دقيقة",
+      "h1": "قبل ساعة",
+      "h2": "قبل ساعتين",
+      "d1": "قبل يوم",
+      "none": "بدون تذكير"
+    },
+    "status": {
+      "scheduled": "قادم",
+      "completed": "تم الحضور",
+      "cancelled": "ملغى"
+    },
+    "filter": {
+      "upcoming": "القادمة",
+      "today": "اليوم",
+      "completed": "المنجزة",
+      "cancelled": "الملغاة",
+      "all": "الكل"
+    }
   }
 }
