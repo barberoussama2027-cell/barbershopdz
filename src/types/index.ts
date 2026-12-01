@@ -78,6 +78,17 @@ export interface Credit {
   created_by: string | null;
 }
 
+export type AdvanceAmount = 100 | 200 | 500;
+
+export interface BarberAdvance {
+  id: string;
+  barber_id: string;
+  amount: number;
+  notes: string | null;
+  created_at: string;
+  created_by: string | null;
+}
+
 export interface SalonSettings {
   id: number;
   salon_name: string;
