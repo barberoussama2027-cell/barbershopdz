@@ -76,7 +76,9 @@
     "onlyGerantCanDelete": "Seul le gérant a le droit de modifier ou supprimer des prestations.",
     "viewAll": "Tout voir",
     "salonShare": "Part Salon",
-    "barberShare": "Part Coiffeur"
+    "barberShare": "Part Coiffeur",
+    "dailyStationGrossTitle": "Chiffre Journalier par Poste (Aujourd'hui — sans %)",
+    "dailyStationGrossSubtitle": "Montant brut encaissé aujourd'hui par le gérant et chaque poste"
   },
   "barbers": {
     "title": "Gestion des Postes & Coiffeurs",
