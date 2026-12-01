@@ -3,6 +3,7 @@ import { Plus, Trash2, X, Receipt } from 'lucide-react';
 import { useSalonData } from '../context/SalonDataContext';
 import { useLanguage } from '../context/LanguageContext';
 import type { ExpenseCategory, ExpenseType } from '../types';
+import { getLocalDateString } from '../lib/periods';
 
 const CATEGORIES: ExpenseCategory[] = [
   'loyer',
@@ -23,7 +24,7 @@ export const ExpensesPage: React.FC = () => {
   const [category, setCategory] = useState<ExpenseCategory>('produits');
   const [expenseType, setExpenseType] = useState<ExpenseType>('variable');
   const [amount, setAmount] = useState('');
-  const [expenseDate, setExpenseDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [expenseDate, setExpenseDate] = useState(() => getLocalDateString());
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
 
