@@ -187,5 +187,15 @@
       "pending": "غير مدفوع",
       "paid": "مدفوع"
     }
+  },
+  "advances": {
+    "takeTitle": "أخذ تسبيق (أكونت)",
+    "shortLabel": "تسبيق",
+    "deductNotice": "يُخصم من حصتك فقط",
+    "confirmTake": "تأكيد أخذ تسبيق بقيمة -{amount} دج؟ سيتم خصمه من أرباحك فقط.",
+    "confirmForBarber": "تسجيل تسبيق بقيمة -{amount} دج للحلاق {name}؟",
+    "addedToast": "تم تسجيل تسبيق -{amount} دج",
+    "historyTitle": "متابعة التسبيقات (الحلاقون)",
+    "deleteConfirm": "هل تريد حذف هذا التسبيق؟ سيتم إرجاع المبلغ لحصة الحلاق."
   }
 }
