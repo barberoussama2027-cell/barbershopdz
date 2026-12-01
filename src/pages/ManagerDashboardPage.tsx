@@ -9,6 +9,7 @@ import {
   Clock,
   Calendar,
   Trash2,
+  MinusCircle,
 } from 'lucide-react';
 import { useSalonData } from '../context/SalonDataContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -17,7 +18,8 @@ import { RevenueProfitChart, TrafficBarChart, type ChartPoint, type TrafficPoint
 import { getPeriodRange, getBarberPeriodEarnings } from '../lib/periods';
 
 export const ManagerDashboardPage: React.FC = () => {
-  const { transactions, expenses, profiles, deleteTransaction } = useSalonData();
+  const { transactions, expenses, profiles, advances, deleteTransaction, deleteAdvance } =
+    useSalonData();
   const { language, t, formatDZD } = useLanguage();
   const [period, setPeriod] = useState<PeriodFilter>('month');
 
@@ -46,6 +48,17 @@ export const ManagerDashboardPage: React.FC = () => {
         return d >= periodRange.start && d < periodRange.end;
       }),
     [expenses, periodRange]
+  );
+
+  const filteredAdvances = useMemo(
+    () =>
+      advances
+        .filter((adv) => {
+          const d = new Date(adv.created_at);
+          return d >= periodRange.start && d < periodRange.end;
+        })
+        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()),
+    [advances, periodRange]
   );
 
   const kpis = useMemo(() => {
@@ -154,21 +167,25 @@ export const ManagerDashboardPage: React.FC = () => {
     );
     return barbers.map((b) => {
       const txs = filteredTx.filter((t) => t.barber_id === b.id);
+      const advs = filteredAdvances.filter((a) => a.barber_id === b.id);
       const revenue = txs.reduce((s, t) => s + Number(t.amount), 0);
-      const barberShare = txs.reduce((s, t) => s + Number(t.barber_share), 0);
+      const grossBarberShare = txs.reduce((s, t) => s + Number(t.barber_share), 0);
+      const periodAdvances = advs.reduce((s, a) => s + Number(a.amount), 0);
+      const barberShare = grossBarberShare - periodAdvances;
       const salonShare = txs.reduce((s, t) => s + Number(t.salon_share), 0);
-      const breakdown = getBarberPeriodEarnings(transactions, b.id);
+      const breakdown = getBarberPeriodEarnings(transactions, b.id, advances);
 
       return {
         barber: b,
         cuts: txs.length,
         revenue,
         barberShare,
+        periodAdvances,
         salonShare,
         breakdown,
       };
     });
-  }, [profiles, filteredTx, transactions]);
+  }, [profiles, filteredTx, filteredAdvances, transactions, advances]);
 
   // Chiffre journalier brut (sans pourcentage) pour le gérant et chaque poste actif
   const dailyStationGross = useMemo(() => {
@@ -404,7 +421,8 @@ export const ManagerDashboardPage: React.FC = () => {
             {t('dashboard.barberPerformance')}
           </h3>
           <div className="space-y-3">
-            {barberStats.map(({ barber, cuts, revenue, barberShare, salonShare, breakdown }) => (
+            {barberStats.map(
+              ({ barber, cuts, revenue, barberShare, periodAdvances, salonShare, breakdown }) => (
               <div
                 key={barber.id}
                 className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/80 space-y-2.5 hover:border-slate-700 transition"
@@ -432,6 +450,11 @@ export const ManagerDashboardPage: React.FC = () => {
                       <span className="text-sky-400 font-medium">{formatDZD(barberShare)}</span> /{' '}
                       <span className="text-emerald-400 font-medium">{formatDZD(salonShare)}</span>
                     </p>
+                    {periodAdvances > 0 && (
+                      <p className="text-[10px] text-rose-400 font-semibold">
+                        -{formatDZD(periodAdvances)} {t('advances.shortLabel')}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -523,6 +546,60 @@ export const ManagerDashboardPage: React.FC = () => {
             )}
           </div>
         </div>
+      </div>
+
+      {/* Suivi des acomptes pris (visible uniquement au Gérant) */}
+      <div className="rounded-2xl bg-slate-900/80 border border-slate-800 p-5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-4">
+          <h3 className="font-semibold text-white flex items-center gap-2">
+            <MinusCircle className="w-4 h-4 text-rose-400" />
+            {t('advances.historyTitle')} ({t(`periods.${period}`)})
+          </h3>
+          <span className="text-xs font-bold text-rose-400 bg-rose-500/10 border border-rose-500/20 px-3 py-1 rounded-full self-start sm:self-auto">
+            -{formatDZD(filteredAdvances.reduce((s, a) => s + Number(a.amount), 0))}
+          </span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          {filteredAdvances.map((adv) => {
+            const barber = profiles.find((p) => p.id === adv.barber_id);
+            return (
+              <div
+                key={adv.id}
+                className="flex items-center justify-between p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 text-sm"
+              >
+                <div className="min-w-0">
+                  <p className="font-semibold text-white truncate">
+                    {barber?.full_name ?? 'Coiffeur'}
+                  </p>
+                  <p className="text-xs text-slate-400 truncate">
+                    {barber?.station_name || '-'} •{' '}
+                    {new Date(adv.created_at).toLocaleString(
+                      language === 'ar' ? 'ar-DZ' : 'fr-FR',
+                      { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }
+                    )}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0 ms-2">
+                  <span className="font-bold text-rose-400">-{formatDZD(adv.amount)}</span>
+                  <button
+                    onClick={() => {
+                      if (window.confirm(t('advances.deleteConfirm'))) {
+                        void deleteAdvance(adv.id);
+                      }
+                    }}
+                    className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 transition cursor-pointer"
+                    title={t('app.delete')}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        {filteredAdvances.length === 0 && (
+          <p className="text-sm text-slate-500 text-center py-4">{t('app.noData')}</p>
+        )}
       </div>
     </div>
   );
