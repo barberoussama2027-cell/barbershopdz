@@ -384,11 +384,16 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         localStorage.setItem(LS_KEYS.profiles, JSON.stringify(nextProfiles));
         setProfiles(nextProfiles);
 
-        // Supprimer également tous les gains / transactions du poste supprimé
+        // Supprimer également tous les gains / transactions et acomptes du poste supprimé
         const allTx = readLS(LS_KEYS.transactions, getDemoTransactions());
         const nextTx = allTx.filter((t) => t.barber_id !== id);
         localStorage.setItem(LS_KEYS.transactions, JSON.stringify(nextTx));
         setTransactions(nextTx);
+
+        const allAdv = readLS(LS_KEYS.advances, DEMO_ADVANCES);
+        const nextAdv = allAdv.filter((a) => a.barber_id !== id);
+        localStorage.setItem(LS_KEYS.advances, JSON.stringify(nextAdv));
+        setAdvances(nextAdv);
         return { error: null };
       }
 
