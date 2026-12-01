@@ -203,7 +203,7 @@ export const ManagerDashboardPage: React.FC = () => {
               day: '2-digit',
               month: '2-digit',
             })}{' '}
-            08h00 →{' '}
+            01h00 →{' '}
             {periodRange.end.toLocaleDateString(language === 'ar' ? 'ar-DZ' : 'fr-FR', {
               weekday: 'short',
               day: '2-digit',
