@@ -175,8 +175,8 @@ export const BarberPosPage: React.FC = () => {
         {/* Right Area (4-5 cols on lg+): Personal Stats & Live Cuts Stream */}
         <div className="lg:col-span-5 xl:col-span-4 space-y-4 lg:sticky lg:top-20">
           {/* Earnings summary: Jour (01h-01h), Semaine, Mois */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <div className="rounded-2xl bg-gradient-to-br from-emerald-950/80 to-slate-900 border border-emerald-500/35 p-3.5 shadow-lg">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div className="col-span-2 sm:col-span-1 rounded-2xl bg-gradient-to-br from-emerald-950/80 to-slate-900 border border-emerald-500/35 p-3.5 shadow-lg">
               <p className="text-[11px] text-slate-300 font-medium">{t('pos.todayEarnings')}</p>
               <p className="text-lg sm:text-xl font-extrabold text-emerald-400 mt-1 truncate">
                 {formatDZD(personalStats.todayEarnings)}
@@ -318,7 +318,7 @@ export const BarberPosPage: React.FC = () => {
       {/* Step 2 Confirmation Modal */}
       {selectedService && (
         <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-3xl bg-slate-900 border border-amber-500/40 p-6 shadow-2xl space-y-5">
+          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-3xl bg-slate-900 border border-amber-500/40 p-6 shadow-2xl space-y-5">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-lg text-white">{t('pos.confirmTitle')}</h3>
               <button
