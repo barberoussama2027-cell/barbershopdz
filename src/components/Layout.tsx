@@ -149,7 +149,7 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
           </header>
 
           {/* Content */}
-          <main className="flex-1 p-4 sm:p-6 lg:p-8 pb-20 md:pb-8 max-w-7xl 2xl:max-w-[1600px] w-full mx-auto">
+          <main className="flex-1 p-3.5 sm:p-6 lg:p-8 pb-24 md:pb-8 max-w-7xl 2xl:max-w-[1600px] w-full mx-auto">
             {children}
           </main>
         </div>
@@ -157,7 +157,7 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
 
       {/* Bottom Navigation Mobile uniquement (Gérant uniquement sur smartphone) */}
       {isGerant && onTabChange && (
-        <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-900/95 backdrop-blur-xl border-t border-slate-800 px-1 py-1.5 flex justify-between gap-0.5">
+        <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-900/95 backdrop-blur-xl border-t border-slate-800 px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex justify-between gap-0.5">
           {navItems.map((item) => {
             const active = activeTab === item.id;
             return (
