@@ -13,6 +13,7 @@ import {
 import { useSalonData } from '../context/SalonDataContext';
 import { useLanguage } from '../context/LanguageContext';
 import type { Credit } from '../types';
+import { getLocalDateString } from '../lib/periods';
 
 type CreditStatusFilter = 'all' | 'pending' | 'paid';
 
@@ -29,7 +30,7 @@ export const CreditsPage: React.FC = () => {
   const [editing, setEditing] = useState<Credit | null>(null);
   const [clientName, setClientName] = useState('');
   const [amount, setAmount] = useState('');
-  const [creditDate, setCreditDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [creditDate, setCreditDate] = useState(() => getLocalDateString());
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -64,7 +65,7 @@ export const CreditsPage: React.FC = () => {
     setEditing(null);
     setClientName('');
     setAmount('');
-    setCreditDate(new Date().toISOString().slice(0, 10));
+    setCreditDate(getLocalDateString());
     setNotes('');
     setErrorMsg(null);
     setModalOpen(true);
