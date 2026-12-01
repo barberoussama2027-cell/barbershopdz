@@ -1,13 +1,22 @@
 import React, { useMemo, useState } from 'react';
-import { UserPlus, Edit3, Trash2, X, Percent, CheckCircle2 } from 'lucide-react';
+import { UserPlus, Edit3, Trash2, X, Percent, CheckCircle2, MinusCircle } from 'lucide-react';
 import { useSalonData } from '../context/SalonDataContext';
 import { useLanguage } from '../context/LanguageContext';
-import type { Profile } from '../types';
+import type { AdvanceAmount, Profile } from '../types';
 import { getBarberPeriodEarnings } from '../lib/periods';
 
 export const BarbersPage: React.FC = () => {
-  const { profiles, transactions, createBarber, updateBarber, deleteBarber } = useSalonData();
-  const { t, formatDZD } = useLanguage();
+  const {
+    profiles,
+    transactions,
+    advances,
+    createBarber,
+    updateBarber,
+    deleteBarber,
+    recordAdvance,
+    deleteAdvance,
+  } = useSalonData();
+  const { language, t, formatDZD } = useLanguage();
 
   const barbers = useMemo(
     () =>
@@ -116,6 +125,22 @@ export const BarbersPage: React.FC = () => {
     if (!res.error) showToast(t('barbers.deletedSuccess'));
   };
 
+  const handleQuickAdvance = async (barber: Profile, amount: AdvanceAmount) => {
+    const confirmMsg = t('advances.confirmForBarber')
+      .replace('{amount}', String(amount))
+      .replace('{name}', barber.full_name);
+    if (!window.confirm(confirmMsg)) return;
+    const res = await recordAdvance(amount, barber.id);
+    if (!res.error) {
+      showToast(t('advances.addedToast').replace('{amount}', String(amount)));
+    }
+  };
+
+  const handleDeleteAdvance = async (id: string) => {
+    if (!window.confirm(t('advances.deleteConfirm'))) return;
+    await deleteAdvance(id);
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -146,7 +171,7 @@ export const BarbersPage: React.FC = () => {
           const txs = transactions.filter((tx) => tx.barber_id === b.id);
           const totalRev = txs.reduce((s, tx) => s + Number(tx.amount), 0);
           const salonPart = txs.reduce((s, tx) => s + Number(tx.salon_share), 0);
-          const pStats = getBarberPeriodEarnings(transactions, b.id);
+          const pStats = getBarberPeriodEarnings(transactions, b.id, advances);
 
           return (
             <div
@@ -186,7 +211,7 @@ export const BarbersPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Gains Périodiques : Jour (08h-01h), Semaine, Mois */}
+              {/* Gains Périodiques : Jour (01h-01h), Semaine, Mois */}
               <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800/80 text-center">
                 <div className="p-2 rounded-xl bg-slate-950/60 border border-emerald-500/20">
                   <p className="text-[10px] text-slate-400 font-medium">{t('periods.day')}</p>
@@ -196,6 +221,11 @@ export const BarbersPage: React.FC = () => {
                   <p className="text-[9px] text-slate-400">
                     CA: {formatDZD(pStats.day.revenue)}
                   </p>
+                  {pStats.day.advances > 0 && (
+                    <p className="text-[9px] text-rose-400 font-semibold">
+                      -{formatDZD(pStats.day.advances)}
+                    </p>
+                  )}
                   <p className="text-[9px] text-slate-500">
                     {pStats.day.cuts} {t('barbers.cutsCount').toLowerCase()}
                   </p>
@@ -208,6 +238,11 @@ export const BarbersPage: React.FC = () => {
                   <p className="text-[9px] text-slate-400">
                     CA: {formatDZD(pStats.week.revenue)}
                   </p>
+                  {pStats.week.advances > 0 && (
+                    <p className="text-[9px] text-rose-400 font-semibold">
+                      -{formatDZD(pStats.week.advances)}
+                    </p>
+                  )}
                   <p className="text-[9px] text-slate-500">
                     {pStats.week.cuts} {t('barbers.cutsCount').toLowerCase()}
                   </p>
@@ -220,9 +255,34 @@ export const BarbersPage: React.FC = () => {
                   <p className="text-[9px] text-slate-400">
                     CA: {formatDZD(pStats.month.revenue)}
                   </p>
+                  {pStats.month.advances > 0 && (
+                    <p className="text-[9px] text-rose-400 font-semibold">
+                      -{formatDZD(pStats.month.advances)}
+                    </p>
+                  )}
                   <p className="text-[9px] text-slate-500">
                     {pStats.month.cuts} {t('barbers.cutsCount').toLowerCase()}
                   </p>
+                </div>
+              </div>
+
+              {/* Boutons Acomptes Fixes (-100, -200, -500 DA) */}
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <span className="text-[11px] text-slate-400 flex items-center gap-1">
+                  <MinusCircle className="w-3.5 h-3.5 text-rose-400" />
+                  {t('advances.shortLabel')}:
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {([100, 200, 500] as AdvanceAmount[]).map((amt) => (
+                    <button
+                      key={amt}
+                      type="button"
+                      onClick={() => void handleQuickAdvance(b, amt)}
+                      className="px-2 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-[11px] font-bold text-rose-300 transition cursor-pointer"
+                    >
+                      -{amt}
+                    </button>
+                  ))}
                 </div>
               </div>
 
@@ -258,6 +318,57 @@ export const BarbersPage: React.FC = () => {
             </div>
           );
         })}
+      </div>
+
+      {/* Historique complet des acomptes pour le Gérant */}
+      <div className="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 space-y-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+          <h3 className="font-semibold text-white flex items-center gap-2">
+            <MinusCircle className="w-4 h-4 text-rose-400" />
+            {t('advances.historyTitle')}
+          </h3>
+          <span className="text-xs text-slate-400">{t('advances.deductNotice')}</span>
+        </div>
+
+        <div className="space-y-2 max-h-72 overflow-y-auto pe-1">
+          {advances.map((adv) => {
+            const barber = profiles.find((p) => p.id === adv.barber_id);
+            return (
+              <div
+                key={adv.id}
+                className="flex items-center justify-between p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 text-sm"
+              >
+                <div className="min-w-0">
+                  <p className="font-semibold text-white truncate">
+                    {barber?.full_name ?? 'Coiffeur'}{' '}
+                    <span className="text-xs font-normal text-amber-400">
+                      ({barber?.station_name || '-'})
+                    </span>
+                  </p>
+                  <p className="text-xs text-slate-400">
+                    {new Date(adv.created_at).toLocaleString(
+                      language === 'ar' ? 'ar-DZ' : 'fr-FR',
+                      { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }
+                    )}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <span className="font-bold text-rose-400">-{formatDZD(adv.amount)}</span>
+                  <button
+                    onClick={() => void handleDeleteAdvance(adv.id)}
+                    className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 transition cursor-pointer"
+                    title={t('app.delete')}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+          {advances.length === 0 && (
+            <p className="text-sm text-slate-500 text-center py-6">{t('app.noData')}</p>
+          )}
+        </div>
       </div>
 
       {/* Modal Création / Édition */}
