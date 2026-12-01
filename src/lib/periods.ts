@@ -37,15 +37,18 @@ export function getSalonDayStart(now: Date = new Date()): Date {
 
 /**
  * Retourne la Date de début de la semaine salon courante.
- * Samedi à 01h00 (fin du vendredi soir) jusqu'au samedi suivant à 01h00.
+ * Samedi à 01h00 (fin du vendredi soir), borné au 1er du mois courant à 01h00
+ * pour garantir que "Cette semaine" soit toujours inclus dans "Ce mois"
+ * (Aujourd'hui ≤ Cette semaine ≤ Ce mois ≤ Cette année).
  */
 export function getSalonWeekStart(now: Date = new Date()): Date {
   const dayStart = getSalonDayStart(now);
+  const monthStart = getSalonMonthStart(now);
   const jsDay = dayStart.getDay(); // 0=Dimanche, 1=Lundi, ..., 6=Samedi
   const diffToSaturday = (jsDay + 1) % 7;
   const weekStart = new Date(dayStart);
   weekStart.setDate(weekStart.getDate() - diffToSaturday);
-  return weekStart;
+  return weekStart < monthStart ? monthStart : weekStart;
 }
 
 /**
@@ -80,10 +83,23 @@ export function getPeriodRange(period: PeriodFilter, now: Date = new Date()): { 
       end.setDate(end.getDate() + 1);
       end.setHours(DAY_END_HOUR, 0, 0, 0);
       break;
-    case 'week':
-      end.setDate(end.getDate() + 7);
-      end.setHours(DAY_END_HOUR, 0, 0, 0);
+    case 'week': {
+      // Fin de la semaine normale = samedi suivant à 01h00 (depuis le vrai samedi de la semaine),
+      // bornée à la fin du mois courant pour rester strictement incluse dans "Ce mois".
+      const dayStart = getSalonDayStart(now);
+      const jsDay = dayStart.getDay();
+      const diffToSaturday = (jsDay + 1) % 7;
+      const rawWeekEnd = new Date(dayStart);
+      rawWeekEnd.setDate(rawWeekEnd.getDate() - diffToSaturday + 7);
+      rawWeekEnd.setHours(DAY_END_HOUR, 0, 0, 0);
+
+      const monthEnd = getSalonMonthStart(now);
+      monthEnd.setMonth(monthEnd.getMonth() + 1);
+      monthEnd.setHours(DAY_END_HOUR, 0, 0, 0);
+
+      end.setTime(Math.min(rawWeekEnd.getTime(), monthEnd.getTime()));
       break;
+    }
     case 'month':
       end.setMonth(end.getMonth() + 1);
       end.setHours(DAY_END_HOUR, 0, 0, 0);
