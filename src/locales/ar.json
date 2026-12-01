@@ -42,6 +42,7 @@
     "dashboard": "لوحة التحكم",
     "barbers": "الحلاقون والكراسي",
     "expenses": "المصاريف",
+    "credits": "الديون",
     "settings": "الإعدادات",
     "caisse": "كرسيي",
     "quickPos": "تسجيل سريع",
@@ -160,5 +161,31 @@
     "myHistory": "آخر خدماتي",
     "lockedNotice": "مقفل : المسير فقط يمكنه إلغاء أو تعديل أي خدمة بعد تسجيلها.",
     "privacyNote": "مساحة شخصية مؤمنة — يمكنك رؤية أرباحك الشخصية فقط."
+  },
+  "credits": {
+    "title": "إدارة الديون والكريدي",
+    "subtitle": "متابعة ديون الزبائن حسب الاسم والتاريخ والمبلغ",
+    "addCredit": "إضافة دين",
+    "editCredit": "تعديل الدين",
+    "clientName": "اسم الزبون",
+    "clientNamePlaceholder": "مثال: وليد، نبيل...",
+    "amount": "المبلغ (دج)",
+    "notesPlaceholder": "مثال: حلاقة + لحية، رقم الهاتف...",
+    "totalPending": "مجموع الديون غير المدفوعة",
+    "totalPaid": "مجموع الديون المسددة",
+    "pendingCount": "عدد الديون المعلقة",
+    "searchByName": "بحث بالاسم...",
+    "paidBadge": "مدفوع",
+    "pendingBadge": "قيد الانتظار",
+    "markPaid": "تأكيد الدفع",
+    "markUnpaid": "إلغاء",
+    "deleteConfirm": "هل تريد حذف هذا الدين نهائياً؟",
+    "invalidInput": "يرجى إدخال الاسم والتاريخ والمبلغ بشكل صحيح.",
+    "sqlSyncNotice": "التخزين المحلي مفعل: قم بتنفيذ جدول SQL « credits » (الموجود في supabase/schema.sql) داخل Supabase لمزامنة الديون سحابياً.",
+    "filter": {
+      "all": "الكل",
+      "pending": "غير مدفوع",
+      "paid": "مدفوع"
+    }
   }
 }
