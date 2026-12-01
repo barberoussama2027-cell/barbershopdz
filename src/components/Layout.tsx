@@ -9,13 +9,22 @@ import {
   AlertTriangle,
   Scissors,
   CreditCard,
+  CalendarClock,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useSalonData } from '../context/SalonDataContext';
 import { BarberLogo } from './BarberLogo';
+import { AppointmentReminderBanner } from './AppointmentReminderBanner';
 
-export type ManagerTab = 'dashboard' | 'barbers' | 'expenses' | 'credits' | 'settings' | 'caisse';
+export type ManagerTab =
+  | 'dashboard'
+  | 'barbers'
+  | 'expenses'
+  | 'credits'
+  | 'appointments'
+  | 'settings'
+  | 'caisse';
 
 interface LayoutProps {
   activeTab?: ManagerTab;
@@ -33,6 +42,7 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
   const navItems: { id: ManagerTab; label: string; icon: React.ReactNode }[] = [
     { id: 'dashboard', label: t('nav.dashboard'), icon: <LayoutDashboard className="w-5 h-5" /> },
     { id: 'caisse', label: t('nav.caisse'), icon: <Scissors className="w-5 h-5" /> },
+    { id: 'appointments', label: t('nav.appointments'), icon: <CalendarClock className="w-5 h-5" /> },
     { id: 'barbers', label: t('nav.barbers'), icon: <Users className="w-5 h-5" /> },
     { id: 'expenses', label: t('nav.expenses'), icon: <Receipt className="w-5 h-5" /> },
     { id: 'credits', label: t('nav.credits'), icon: <CreditCard className="w-5 h-5" /> },
@@ -150,6 +160,7 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
 
           {/* Content */}
           <main className="flex-1 p-3.5 sm:p-6 lg:p-8 pb-24 md:pb-8 max-w-7xl 2xl:max-w-[1600px] w-full mx-auto">
+            {isGerant && <AppointmentReminderBanner />}
             {children}
           </main>
         </div>
@@ -157,19 +168,19 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
 
       {/* Bottom Navigation Mobile uniquement (Gérant uniquement sur smartphone) */}
       {isGerant && onTabChange && (
-        <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-900/95 backdrop-blur-xl border-t border-slate-800 px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex justify-between gap-0.5">
+        <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-900/95 backdrop-blur-xl border-t border-slate-800 px-1.5 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center gap-1 overflow-x-auto">
           {navItems.map((item) => {
             const active = activeTab === item.id;
             return (
               <button
                 key={item.id}
                 onClick={() => onTabChange(item.id)}
-                className={`flex-1 min-w-0 flex flex-col items-center gap-1 px-1 py-1.5 rounded-xl text-[10px] font-medium transition cursor-pointer ${
+                className={`min-w-[60px] flex-1 flex flex-col items-center gap-1 px-1.5 py-1.5 rounded-xl text-[10px] font-medium transition cursor-pointer shrink-0 ${
                   active ? 'text-amber-400' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 {item.icon}
-                <span className="truncate max-w-full">{item.label}</span>
+                <span className="truncate max-w-[68px]">{item.label}</span>
               </button>
             );
           })}
