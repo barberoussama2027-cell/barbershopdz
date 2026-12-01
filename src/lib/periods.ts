@@ -20,6 +20,16 @@ export const DAY_START_HOUR = 8;
 export const DAY_END_HOUR = 1;
 
 /**
+ * Retourne la date locale au format YYYY-MM-DD (sans décalage UTC autour de minuit).
+ */
+export function getLocalDateString(date: Date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/**
  * Retourne la Date de début de la "journée salon" courante.
  * La coupure entre deux journées se fait à 01h00 du matin :
  * - Entre 00h00 et 00h59 (< 01h00), on appartient encore à la veille.
