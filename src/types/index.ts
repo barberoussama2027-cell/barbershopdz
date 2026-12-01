@@ -89,6 +89,21 @@ export interface BarberAdvance {
   created_by: string | null;
 }
 
+export type AppointmentStatus = 'scheduled' | 'completed' | 'cancelled';
+
+export interface Appointment {
+  id: string;
+  client_first_name: string;
+  client_last_name: string;
+  phone: string;
+  appointment_at: string;
+  reminder_minutes: number;
+  status: AppointmentStatus;
+  notes: string | null;
+  created_at: string;
+  created_by: string | null;
+}
+
 export interface SalonSettings {
   id: number;
   salon_name: string;
