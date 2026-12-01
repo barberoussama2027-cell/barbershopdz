@@ -1,4 +1,4 @@
-import type { Expense, Profile, SalonSettings, Service, Transaction } from '../types';
+import type { Credit, Expense, Profile, SalonSettings, Service, Transaction } from '../types';
 
 export const DEMO_SALON_SETTINGS: SalonSettings = {
   id: 1,
@@ -236,6 +236,42 @@ export const DEMO_EXPENSES: Expense[] = [
     amount: 1900,
     expense_date: isoDateDaysAgo(0),
     notes: null,
+    created_at: new Date().toISOString(),
+    created_by: 'demo-gerant-1',
+  },
+];
+
+export const DEMO_CREDITS: Credit[] = [
+  {
+    id: 'crd-1',
+    client_name: 'Walid Rahmani',
+    amount: 900,
+    credit_date: isoDateDaysAgo(1),
+    is_paid: false,
+    paid_at: null,
+    notes: 'Coupe + Barbe Complet',
+    created_at: new Date().toISOString(),
+    created_by: 'demo-gerant-1',
+  },
+  {
+    id: 'crd-2',
+    client_name: 'Nabil Kaci',
+    amount: 2500,
+    credit_date: isoDateDaysAgo(3),
+    is_paid: false,
+    paid_at: null,
+    notes: 'Kératine / Lissage',
+    created_at: new Date().toISOString(),
+    created_by: 'demo-gerant-1',
+  },
+  {
+    id: 'crd-3',
+    client_name: 'Mehdi Ziani',
+    amount: 700,
+    credit_date: isoDateDaysAgo(6),
+    is_paid: true,
+    paid_at: new Date().toISOString(),
+    notes: 'Réglé en espèces',
     created_at: new Date().toISOString(),
     created_by: 'demo-gerant-1',
   },
