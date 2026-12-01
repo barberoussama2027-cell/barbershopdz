@@ -26,14 +26,16 @@ export const ManagerDashboardPage: React.FC = () => {
     await deleteTransaction(id);
   };
 
-  const periodRange = useMemo(() => getPeriodRange(period), [period]);
+  const periodRange = useMemo(() => getPeriodRange(period), [period, transactions]);
 
   const filteredTx = useMemo(
     () =>
-      transactions.filter((tx) => {
-        const d = new Date(tx.created_at);
-        return d >= periodRange.start && d < periodRange.end;
-      }),
+      transactions
+        .filter((tx) => {
+          const d = new Date(tx.created_at);
+          return d >= periodRange.start && d < periodRange.end;
+        })
+        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()),
     [transactions, periodRange]
   );
 
