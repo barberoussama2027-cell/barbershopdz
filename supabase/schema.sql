@@ -90,11 +90,22 @@ CREATE TABLE IF NOT EXISTS public.credits (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- 6) Acomptes coiffeurs fixes (100, 200, 500 DZD — déduits uniquement de la part coiffeur)
+CREATE TABLE IF NOT EXISTS public.barber_advances (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  barber_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  amount NUMERIC(10,2) NOT NULL CHECK (amount IN (100, 200, 500)),
+  notes TEXT,
+  created_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- Index pour des requêtes rapides par date et par coiffeur
 CREATE INDEX IF NOT EXISTS idx_transactions_barber_created ON public.transactions (barber_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_transactions_created ON public.transactions (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_expenses_date ON public.expenses (expense_date DESC);
 CREATE INDEX IF NOT EXISTS idx_credits_date ON public.credits (credit_date DESC);
+CREATE INDEX IF NOT EXISTS idx_barber_advances_barber_created ON public.barber_advances (barber_id, created_at DESC);
 
 -- ============================================================================
 -- 2. FONCTIONS & TRIGGERS DE SÉCURITÉ
@@ -248,6 +259,7 @@ ALTER TABLE public.services ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.transactions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.expenses ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.credits ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.barber_advances ENABLE ROW LEVEL SECURITY;
 
 -- ---- salon_settings ----
 DROP POLICY IF EXISTS "salon_settings_select_authenticated" ON public.salon_settings;
@@ -398,6 +410,28 @@ CREATE POLICY "credits_gerant_only_update"
 DROP POLICY IF EXISTS "credits_gerant_only_delete" ON public.credits;
 CREATE POLICY "credits_gerant_only_delete"
   ON public.credits FOR DELETE
+  TO authenticated
+  USING (public.is_gerant());
+
+-- ---- barber_advances ----
+-- Le gérant voit tous les acomptes ; le coiffeur ne voit QUE les siens
+DROP POLICY IF EXISTS "advances_select_policy" ON public.barber_advances;
+CREATE POLICY "advances_select_policy"
+  ON public.barber_advances FOR SELECT
+  TO authenticated
+  USING (barber_id = auth.uid() OR public.is_gerant());
+
+-- Un coiffeur peut prendre un acompte pour lui-même ; le gérant peut en enregistrer pour n'importe quel poste
+DROP POLICY IF EXISTS "advances_insert_policy" ON public.barber_advances;
+CREATE POLICY "advances_insert_policy"
+  ON public.barber_advances FOR INSERT
+  TO authenticated
+  WITH CHECK (barber_id = auth.uid() OR public.is_gerant());
+
+-- Seul le gérant peut modifier ou supprimer un acompte
+DROP POLICY IF EXISTS "advances_delete_gerant" ON public.barber_advances;
+CREATE POLICY "advances_delete_gerant"
+  ON public.barber_advances FOR DELETE
   TO authenticated
   USING (public.is_gerant());
 
