@@ -220,47 +220,49 @@ export const BarberPosPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Fixed Advances (-100, -200, -500 DZD) */}
-          <div className="rounded-2xl bg-slate-900/90 border border-rose-500/25 p-4 space-y-3 shadow-lg">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="font-semibold text-white text-xs sm:text-sm flex items-center gap-2">
-                <MinusCircle className="w-4 h-4 text-rose-400" />
-                {t('advances.takeTitle')}
-              </h3>
-              <span className="text-[10px] text-slate-400">{t('advances.deductNotice')}</span>
-            </div>
-            <div className="grid grid-cols-3 gap-2.5">
-              {([100, 200, 500] as AdvanceAmount[]).map((amt) => (
-                <button
-                  key={amt}
-                  type="button"
-                  disabled={advancing}
-                  onClick={() => void handleAdvance(amt)}
-                  className="py-2.5 px-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 font-bold text-xs sm:text-sm transition cursor-pointer disabled:opacity-50"
-                >
-                  -{amt} DA
-                </button>
-              ))}
-            </div>
-            {myAdvances.length > 0 && (
-              <div className="pt-2 border-t border-slate-800/80 space-y-1.5 max-h-28 overflow-y-auto">
-                {myAdvances.slice(0, 5).map((adv) => (
-                  <div
-                    key={adv.id}
-                    className="flex items-center justify-between text-[11px] text-slate-400"
+          {/* Fixed Advances (-100, -200, -500 DZD) — Coiffeurs uniquement */}
+          {!isGerant && (
+            <div className="rounded-2xl bg-slate-900/90 border border-rose-500/25 p-4 space-y-3 shadow-lg">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-semibold text-white text-xs sm:text-sm flex items-center gap-2">
+                  <MinusCircle className="w-4 h-4 text-rose-400" />
+                  {t('advances.takeTitle')}
+                </h3>
+                <span className="text-[10px] text-slate-400">{t('advances.deductNotice')}</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2.5">
+                {([100, 200, 500] as AdvanceAmount[]).map((amt) => (
+                  <button
+                    key={amt}
+                    type="button"
+                    disabled={advancing}
+                    onClick={() => void handleAdvance(amt)}
+                    className="py-2.5 px-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 font-bold text-xs sm:text-sm transition cursor-pointer disabled:opacity-50"
                   >
-                    <span>
-                      {new Date(adv.created_at).toLocaleString(
-                        language === 'ar' ? 'ar-DZ' : 'fr-FR',
-                        { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }
-                      )}
-                    </span>
-                    <span className="font-bold text-rose-400">-{formatDZD(adv.amount)}</span>
-                  </div>
+                    -{amt} DA
+                  </button>
                 ))}
               </div>
-            )}
-          </div>
+              {myAdvances.length > 0 && (
+                <div className="pt-2 border-t border-slate-800/80 space-y-1.5 max-h-28 overflow-y-auto">
+                  {myAdvances.slice(0, 5).map((adv) => (
+                    <div
+                      key={adv.id}
+                      className="flex items-center justify-between text-[11px] text-slate-400"
+                    >
+                      <span>
+                        {new Date(adv.created_at).toLocaleString(
+                          language === 'ar' ? 'ar-DZ' : 'fr-FR',
+                          { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }
+                        )}
+                      </span>
+                      <span className="font-bold text-rose-400">-{formatDZD(adv.amount)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Recent Cuts List */}
           <div className="rounded-3xl bg-slate-900/80 border border-slate-800 p-5 space-y-3.5 shadow-xl">
