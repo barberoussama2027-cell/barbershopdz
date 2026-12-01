@@ -1,4 +1,4 @@
-import type { BarberAdvance, Credit, Expense, Profile, SalonSettings, Service, Transaction } from '../types';
+import type { Appointment, BarberAdvance, Credit, Expense, Profile, SalonSettings, Service, Transaction } from '../types';
 
 export const DEMO_SALON_SETTINGS: SalonSettings = {
   id: 1,
@@ -293,5 +293,32 @@ export const DEMO_ADVANCES: BarberAdvance[] = [
     notes: null,
     created_at: new Date(Date.now() - 2 * 86400000).toISOString(),
     created_by: 'demo-coiffeur-2',
+  },
+];
+
+export const DEMO_APPOINTMENTS: Appointment[] = [
+  {
+    id: 'apt-1',
+    client_first_name: 'Samir',
+    client_last_name: 'Boudjemaa',
+    phone: '0551 23 45 67',
+    appointment_at: new Date(Date.now() + 25 * 60000).toISOString(),
+    reminder_minutes: 30,
+    status: 'scheduled',
+    notes: 'Coupe + Barbe Complet',
+    created_at: new Date().toISOString(),
+    created_by: 'demo-gerant-1',
+  },
+  {
+    id: 'apt-2',
+    client_first_name: 'Riad',
+    client_last_name: 'Mekki',
+    phone: '0662 88 19 04',
+    appointment_at: new Date(Date.now() + 3 * 3600000).toISOString(),
+    reminder_minutes: 30,
+    status: 'scheduled',
+    notes: 'Dégradé',
+    created_at: new Date().toISOString(),
+    created_by: 'demo-gerant-1',
   },
 ];
