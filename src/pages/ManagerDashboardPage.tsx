@@ -170,6 +170,33 @@ export const ManagerDashboardPage: React.FC = () => {
     });
   }, [profiles, filteredTx, transactions]);
 
+  // Chiffre journalier brut (sans pourcentage) pour le gérant et chaque poste actif
+  const dailyStationGross = useMemo(() => {
+    const dayRange = getPeriodRange('day');
+    const todayTxs = transactions.filter((tx) => {
+      const d = new Date(tx.created_at);
+      return d >= dayRange.start && d < dayRange.end;
+    });
+
+    const orderedProfiles = [...profiles]
+      .filter((p) => p.role === 'gerant' || p.is_active || todayTxs.some((t) => t.barber_id === p.id))
+      .sort((a, b) => {
+        if (a.role === 'gerant' && b.role !== 'gerant') return -1;
+        if (a.role !== 'gerant' && b.role === 'gerant') return 1;
+        return 0;
+      });
+
+    return orderedProfiles.map((p) => {
+      const pTxs = todayTxs.filter((tx) => tx.barber_id === p.id);
+      const gross = pTxs.reduce((s, tx) => s + Number(tx.amount), 0);
+      return {
+        profile: p,
+        gross,
+        cuts: pTxs.length,
+      };
+    });
+  }, [profiles, transactions]);
+
   const periods: PeriodFilter[] = ['day', 'week', 'month', 'year'];
 
   return (
@@ -280,6 +307,59 @@ export const ManagerDashboardPage: React.FC = () => {
             {formatDZD(kpis.netMargin)}
           </p>
           <p className="text-[11px] text-slate-400 mt-1.5">{t('dashboard.netMarginFormula')}</p>
+        </div>
+      </div>
+
+      {/* Chiffre Journalier (Aujourd'hui) par Poste — sans pourcentage */}
+      <div className="rounded-2xl bg-slate-900/80 border border-slate-800 p-5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-4">
+          <div>
+            <h3 className="font-semibold text-white flex items-center gap-2">
+              <Scissors className="w-4 h-4 text-emerald-400" />
+              {t('dashboard.dailyStationGrossTitle')}
+            </h3>
+            <p className="text-xs text-slate-400 mt-0.5">
+              {t('dashboard.dailyStationGrossSubtitle')}
+            </p>
+          </div>
+          <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full self-start sm:self-auto">
+            {formatDZD(dailyStationGross.reduce((sum, item) => sum + item.gross, 0))}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {dailyStationGross.map(({ profile: p, gross, cuts }) => (
+            <div
+              key={p.id}
+              className={`rounded-2xl bg-slate-950/80 p-4 border shadow-md transition ${
+                p.role === 'gerant'
+                  ? 'border-amber-500/35'
+                  : 'border-emerald-500/25 hover:border-emerald-500/40'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-white truncate">{p.full_name}</p>
+                {p.role === 'gerant' && (
+                  <span className="text-[10px] uppercase tracking-wider bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded-md font-bold shrink-0">
+                    {t('roles.gerant')}
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                {p.station_name || '-'}
+              </p>
+              <p
+                className={`text-xl font-bold mt-2 truncate ${
+                  p.role === 'gerant' ? 'text-amber-400' : 'text-emerald-400'
+                }`}
+              >
+                {formatDZD(gross)}
+              </p>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                {cuts} {t('barbers.cutsCount').toLowerCase()}
+              </p>
+            </div>
+          ))}
         </div>
       </div>
 
