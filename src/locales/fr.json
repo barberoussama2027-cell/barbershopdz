@@ -43,6 +43,7 @@
     "barbers": "Postes & Coiffeurs",
     "expenses": "Dépenses",
     "credits": "Crédits",
+    "appointments": "Rendez-vous",
     "settings": "Paramètres",
     "caisse": "Ma Caisse",
     "quickPos": "Saisie Rapide",
@@ -197,5 +198,49 @@
     "addedToast": "Acompte de -{amount} DZD enregistré",
     "historyTitle": "Suivi des Acomptes (Coiffeurs)",
     "deleteConfirm": "Supprimer cet acompte ? Il sera recrédité à la part du coiffeur."
+  },
+  "appointments": {
+    "title": "Rendez-vous Clients",
+    "subtitle": "Enregistrez vos rendez-vous téléphoniques avec rappel automatique",
+    "addAppointment": "Nouveau RDV",
+    "editAppointment": "Modifier le RDV",
+    "enableAlerts": "Activer les notifications",
+    "kpiToday": "RDV Aujourd'hui",
+    "kpiUpcoming": "À venir",
+    "kpiReminders": "Rappels actifs",
+    "searchPlaceholder": "Rechercher par nom, prénom ou téléphone...",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "phone": "Téléphone",
+    "time": "Heure",
+    "reminderLabel": "Rappel avant le rendez-vous",
+    "notesPlaceholder": "Ex: Coupe + barbe, demande spécifique...",
+    "call": "Appeler",
+    "markDone": "Honoré",
+    "markCancelled": "Annuler",
+    "reminderBannerTitle": "Rappel Rendez-vous",
+    "invalidInput": "Veuillez saisir le nom, le prénom, le téléphone, la date et l'heure.",
+    "deleteConfirm": "Supprimer définitivement ce rendez-vous ?",
+    "sqlSyncNotice": "Stockage local actif : exécutez la table SQL « appointments » (dans supabase/schema.sql) sur Supabase pour synchroniser vos rendez-vous dans le cloud.",
+    "reminders": {
+      "m15": "15 minutes avant",
+      "m30": "30 minutes avant",
+      "h1": "1 heure avant",
+      "h2": "2 heures avant",
+      "d1": "1 jour avant",
+      "none": "Aucun rappel"
+    },
+    "status": {
+      "scheduled": "À venir",
+      "completed": "Honoré",
+      "cancelled": "Annulé"
+    },
+    "filter": {
+      "upcoming": "À venir",
+      "today": "Aujourd'hui",
+      "completed": "Honorés",
+      "cancelled": "Annulés",
+      "all": "Tous"
+    }
   }
 }
