@@ -100,12 +100,27 @@ CREATE TABLE IF NOT EXISTS public.barber_advances (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- 7) Rendez-vous clients avec rappel (réservé au gérant uniquement)
+CREATE TABLE IF NOT EXISTS public.appointments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  client_first_name TEXT NOT NULL,
+  client_last_name TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  appointment_at TIMESTAMPTZ NOT NULL,
+  reminder_minutes INTEGER NOT NULL DEFAULT 30 CHECK (reminder_minutes >= 0),
+  status TEXT NOT NULL DEFAULT 'scheduled' CHECK (status IN ('scheduled', 'completed', 'cancelled')),
+  notes TEXT,
+  created_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- Index pour des requêtes rapides par date et par coiffeur
 CREATE INDEX IF NOT EXISTS idx_transactions_barber_created ON public.transactions (barber_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_transactions_created ON public.transactions (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_expenses_date ON public.expenses (expense_date DESC);
 CREATE INDEX IF NOT EXISTS idx_credits_date ON public.credits (credit_date DESC);
 CREATE INDEX IF NOT EXISTS idx_barber_advances_barber_created ON public.barber_advances (barber_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_appointments_at ON public.appointments (appointment_at ASC);
 
 -- ============================================================================
 -- 2. FONCTIONS & TRIGGERS DE SÉCURITÉ
@@ -260,6 +275,7 @@ ALTER TABLE public.transactions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.expenses ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.credits ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.barber_advances ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.appointments ENABLE ROW LEVEL SECURITY;
 
 -- ---- salon_settings ----
 DROP POLICY IF EXISTS "salon_settings_select_authenticated" ON public.salon_settings;
@@ -432,6 +448,33 @@ CREATE POLICY "advances_insert_policy"
 DROP POLICY IF EXISTS "advances_delete_gerant" ON public.barber_advances;
 CREATE POLICY "advances_delete_gerant"
   ON public.barber_advances FOR DELETE
+  TO authenticated
+  USING (public.is_gerant());
+
+-- ---- appointments ----
+-- Accès STRICTEMENT réservé au gérant
+DROP POLICY IF EXISTS "appointments_gerant_only_select" ON public.appointments;
+CREATE POLICY "appointments_gerant_only_select"
+  ON public.appointments FOR SELECT
+  TO authenticated
+  USING (public.is_gerant());
+
+DROP POLICY IF EXISTS "appointments_gerant_only_insert" ON public.appointments;
+CREATE POLICY "appointments_gerant_only_insert"
+  ON public.appointments FOR INSERT
+  TO authenticated
+  WITH CHECK (public.is_gerant());
+
+DROP POLICY IF EXISTS "appointments_gerant_only_update" ON public.appointments;
+CREATE POLICY "appointments_gerant_only_update"
+  ON public.appointments FOR UPDATE
+  TO authenticated
+  USING (public.is_gerant())
+  WITH CHECK (public.is_gerant());
+
+DROP POLICY IF EXISTS "appointments_gerant_only_delete" ON public.appointments;
+CREATE POLICY "appointments_gerant_only_delete"
+  ON public.appointments FOR DELETE
   TO authenticated
   USING (public.is_gerant());
 
