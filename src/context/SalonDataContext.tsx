@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import type {
+  Credit,
   Expense,
   ExpenseCategory,
   ExpenseType,
@@ -10,6 +11,7 @@ import type {
 } from '../types';
 import { createEphemeralSupabaseClient, supabase } from '../lib/supabase/client';
 import {
+  DEMO_CREDITS,
   DEMO_EXPENSES,
   DEMO_PROFILES,
   DEMO_SALON_SETTINGS,
@@ -43,6 +45,14 @@ interface AddExpenseInput {
   notes?: string;
 }
 
+interface SaveCreditInput {
+  id?: string;
+  client_name: string;
+  amount: number;
+  credit_date: string;
+  notes?: string;
+}
+
 interface SaveServiceInput {
   id?: string;
   name_fr: string;
@@ -59,6 +69,8 @@ interface SalonDataContextValue {
   profiles: Profile[];
   transactions: Transaction[];
   expenses: Expense[];
+  credits: Credit[];
+  creditsLocalFallback: boolean;
   loadingData: boolean;
   reloadAll: () => Promise<void>;
   recordTransaction: (service: Service, barberId?: string) => Promise<{ error: string | null }>;
@@ -67,6 +79,9 @@ interface SalonDataContextValue {
   deleteBarber: (id: string) => Promise<{ error: string | null }>;
   addExpense: (input: AddExpenseInput) => Promise<{ error: string | null }>;
   deleteExpense: (id: string) => Promise<{ error: string | null }>;
+  saveCredit: (input: SaveCreditInput) => Promise<{ error: string | null }>;
+  toggleCreditPaid: (credit: Credit) => Promise<{ error: string | null }>;
+  deleteCredit: (id: string) => Promise<{ error: string | null }>;
   updateSalonName: (salonName: string) => Promise<{ error: string | null }>;
   saveService: (input: SaveServiceInput) => Promise<{ error: string | null }>;
   deleteService: (id: string) => Promise<{ error: string | null }>;
@@ -81,6 +96,8 @@ const LS_KEYS = {
   services: 'barbershopdz_demo_services',
   transactions: 'barbershopdz_demo_transactions',
   expenses: 'barbershopdz_demo_expenses',
+  credits: 'barbershopdz_demo_credits',
+  creditsFallback: 'barbershopdz_credits_local',
 };
 
 function readLS<T>(key: string, fallback: T): T {
@@ -100,12 +117,15 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [credits, setCredits] = useState<Credit[]>([]);
+  const [creditsLocalFallback, setCreditsLocalFallback] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
 
   const reloadAll = useCallback(async () => {
     if (!profile) {
       setTransactions([]);
       setExpenses([]);
+      setCredits([]);
       setProfiles([]);
       return;
     }
@@ -118,6 +138,7 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const allServices = readLS(LS_KEYS.services, DEMO_SERVICES);
       const allTransactions = readLS(LS_KEYS.transactions, getDemoTransactions());
       const allExpenses = readLS(LS_KEYS.expenses, DEMO_EXPENSES);
+      const allCredits = readLS(LS_KEYS.credits, DEMO_CREDITS);
 
       setSalonSettings(settings);
       setServices(allServices);
@@ -127,11 +148,14 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setProfiles(allProfiles);
         setTransactions(allTransactions);
         setExpenses(allExpenses);
+        setCredits(allCredits);
       } else {
         setProfiles([profile]);
         setTransactions(allTransactions.filter((t) => t.barber_id === profile.id));
         setExpenses([]);
+        setCredits([]);
       }
+      setCreditsLocalFallback(false);
       setLoadingData(false);
       return;
     }
@@ -159,13 +183,23 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (txRes.data) setTransactions(txRes.data as Transaction[]);
 
       if (profile.role === 'gerant') {
-        const expRes = await supabase
-          .from('expenses')
-          .select('*')
-          .order('expense_date', { ascending: false });
+        const [expRes, credRes] = await Promise.all([
+          supabase.from('expenses').select('*').order('expense_date', { ascending: false }),
+          supabase.from('credits').select('*').order('credit_date', { ascending: false }),
+        ]);
         if (expRes.data) setExpenses(expRes.data as Expense[]);
+        if (credRes.error) {
+          // Si la table SQL credits n'existe pas encore dans Supabase, on utilise le stockage local sans bloquer
+          setCreditsLocalFallback(true);
+          setCredits(readLS(LS_KEYS.creditsFallback, [] as Credit[]));
+        } else {
+          setCreditsLocalFallback(false);
+          setCredits((credRes.data ?? []) as Credit[]);
+        }
       } else {
         setExpenses([]);
+        setCredits([]);
+        setCreditsLocalFallback(false);
       }
     } finally {
       setLoadingData(false);
@@ -541,6 +575,129 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [isDemoMode, reloadAll]
   );
 
+  const saveCredit = useCallback(
+    async (input: SaveCreditInput): Promise<{ error: string | null }> => {
+      if (!profile) return { error: 'Non connecté' };
+      const useLocal = isDemoMode || creditsLocalFallback;
+
+      if (useLocal) {
+        const key = isDemoMode ? LS_KEYS.credits : LS_KEYS.creditsFallback;
+        const fallback = isDemoMode ? DEMO_CREDITS : ([] as Credit[]);
+        const allCredits = readLS(key, fallback);
+        let next: Credit[];
+        if (input.id) {
+          next = allCredits.map((c) =>
+            c.id === input.id
+              ? {
+                  ...c,
+                  client_name: input.client_name.trim(),
+                  amount: input.amount,
+                  credit_date: input.credit_date,
+                  notes: input.notes?.trim() || null,
+                }
+              : c
+          );
+        } else {
+          const newCredit: Credit = {
+            id: `crd-${Date.now()}`,
+            client_name: input.client_name.trim(),
+            amount: input.amount,
+            credit_date: input.credit_date,
+            is_paid: false,
+            paid_at: null,
+            notes: input.notes?.trim() || null,
+            created_by: profile.id,
+            created_at: new Date().toISOString(),
+          };
+          next = [newCredit, ...allCredits];
+        }
+        localStorage.setItem(key, JSON.stringify(next));
+        setCredits(next);
+        return { error: null };
+      }
+
+      if (!supabase) return { error: 'Supabase non configuré' };
+      if (input.id) {
+        const { error } = await supabase
+          .from('credits')
+          .update({
+            client_name: input.client_name.trim(),
+            amount: input.amount,
+            credit_date: input.credit_date,
+            notes: input.notes?.trim() || null,
+          })
+          .eq('id', input.id);
+        if (error) return { error: error.message };
+      } else {
+        const { error } = await supabase.from('credits').insert({
+          client_name: input.client_name.trim(),
+          amount: input.amount,
+          credit_date: input.credit_date,
+          is_paid: false,
+          notes: input.notes?.trim() || null,
+          created_by: profile.id,
+        });
+        if (error) return { error: error.message };
+      }
+      await reloadAll();
+      return { error: null };
+    },
+    [creditsLocalFallback, isDemoMode, profile, reloadAll]
+  );
+
+  const toggleCreditPaid = useCallback(
+    async (credit: Credit): Promise<{ error: string | null }> => {
+      const nextPaid = !credit.is_paid;
+      const paidAt = nextPaid ? new Date().toISOString() : null;
+      const useLocal = isDemoMode || creditsLocalFallback;
+
+      if (useLocal) {
+        const key = isDemoMode ? LS_KEYS.credits : LS_KEYS.creditsFallback;
+        const fallback = isDemoMode ? DEMO_CREDITS : ([] as Credit[]);
+        const allCredits = readLS(key, fallback);
+        const next = allCredits.map((c) =>
+          c.id === credit.id ? { ...c, is_paid: nextPaid, paid_at: paidAt } : c
+        );
+        localStorage.setItem(key, JSON.stringify(next));
+        setCredits(next);
+        return { error: null };
+      }
+
+      if (!supabase) return { error: 'Supabase non configuré' };
+      const { error } = await supabase
+        .from('credits')
+        .update({ is_paid: nextPaid, paid_at: paidAt })
+        .eq('id', credit.id);
+      if (error) return { error: error.message };
+      await reloadAll();
+      return { error: null };
+    },
+    [creditsLocalFallback, isDemoMode, reloadAll]
+  );
+
+  const deleteCredit = useCallback(
+    async (id: string): Promise<{ error: string | null }> => {
+      const useLocal = isDemoMode || creditsLocalFallback;
+
+      if (useLocal) {
+        const key = isDemoMode ? LS_KEYS.credits : LS_KEYS.creditsFallback;
+        const fallback = isDemoMode ? DEMO_CREDITS : ([] as Credit[]);
+        const allCredits = readLS(key, fallback);
+        const next = allCredits.filter((c) => c.id !== id);
+        localStorage.setItem(key, JSON.stringify(next));
+        setCredits(next);
+        return { error: null };
+      }
+
+      if (!supabase) return { error: 'Supabase non configuré' };
+      const { error } = await supabase.from('credits').delete().eq('id', id);
+      if (error) return { error: error.message };
+      await reloadAll();
+      return { error: null };
+    },
+    [creditsLocalFallback, isDemoMode, reloadAll]
+  );
+
   return (
     <SalonDataContext.Provider
       value={{
@@ -549,6 +706,8 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         profiles,
         transactions,
         expenses,
+        credits,
+        creditsLocalFallback,
         loadingData,
         reloadAll,
         recordTransaction,
@@ -557,6 +716,9 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         deleteBarber,
         addExpense,
         deleteExpense,
+        saveCredit,
+        toggleCreditPaid,
+        deleteCredit,
         updateSalonName,
         saveService,
         deleteService,
