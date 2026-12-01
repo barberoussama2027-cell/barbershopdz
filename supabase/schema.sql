@@ -77,10 +77,24 @@ CREATE TABLE IF NOT EXISTS public.expenses (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- 5) Crédits clients (réservé au gérant uniquement)
+CREATE TABLE IF NOT EXISTS public.credits (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  client_name TEXT NOT NULL,
+  amount NUMERIC(10,2) NOT NULL CHECK (amount >= 0),
+  credit_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  is_paid BOOLEAN NOT NULL DEFAULT false,
+  paid_at TIMESTAMPTZ,
+  notes TEXT,
+  created_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- Index pour des requêtes rapides par date et par coiffeur
 CREATE INDEX IF NOT EXISTS idx_transactions_barber_created ON public.transactions (barber_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_transactions_created ON public.transactions (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_expenses_date ON public.expenses (expense_date DESC);
+CREATE INDEX IF NOT EXISTS idx_credits_date ON public.credits (credit_date DESC);
 
 -- ============================================================================
 -- 2. FONCTIONS & TRIGGERS DE SÉCURITÉ
@@ -233,6 +247,7 @@ ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.services ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.transactions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.expenses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.credits ENABLE ROW LEVEL SECURITY;
 
 -- ---- salon_settings ----
 DROP POLICY IF EXISTS "salon_settings_select_authenticated" ON public.salon_settings;
@@ -356,6 +371,33 @@ CREATE POLICY "expenses_gerant_only_update"
 DROP POLICY IF EXISTS "expenses_gerant_only_delete" ON public.expenses;
 CREATE POLICY "expenses_gerant_only_delete"
   ON public.expenses FOR DELETE
+  TO authenticated
+  USING (public.is_gerant());
+
+-- ---- credits ----
+-- Accès STRICTEMENT réservé au gérant (les coiffeurs n'ont aucun accès)
+DROP POLICY IF EXISTS "credits_gerant_only_select" ON public.credits;
+CREATE POLICY "credits_gerant_only_select"
+  ON public.credits FOR SELECT
+  TO authenticated
+  USING (public.is_gerant());
+
+DROP POLICY IF EXISTS "credits_gerant_only_insert" ON public.credits;
+CREATE POLICY "credits_gerant_only_insert"
+  ON public.credits FOR INSERT
+  TO authenticated
+  WITH CHECK (public.is_gerant());
+
+DROP POLICY IF EXISTS "credits_gerant_only_update" ON public.credits;
+CREATE POLICY "credits_gerant_only_update"
+  ON public.credits FOR UPDATE
+  TO authenticated
+  USING (public.is_gerant())
+  WITH CHECK (public.is_gerant());
+
+DROP POLICY IF EXISTS "credits_gerant_only_delete" ON public.credits;
+CREATE POLICY "credits_gerant_only_delete"
+  ON public.credits FOR DELETE
   TO authenticated
   USING (public.is_gerant());
 
