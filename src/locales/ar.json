@@ -76,7 +76,9 @@
     "onlyGerantCanDelete": "المسير فقط هو المخول بإلغاء أو تعديل الخدمات المسجلة.",
     "viewAll": "عرض الكل",
     "salonShare": "حصة الصالون",
-    "barberShare": "حصة الحلاق"
+    "barberShare": "حصة الحلاق",
+    "dailyStationGrossTitle": "المدخول اليومي حسب الكرسي (اليوم — بدون نسبة)",
+    "dailyStationGrossSubtitle": "المبلغ الإجمالي المحصل اليوم للمسير ولكل كرسي"
   },
   "barbers": {
     "title": "إدارة الكراسي والحلاقين",
