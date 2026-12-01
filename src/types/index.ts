@@ -66,6 +66,18 @@ export interface Expense {
   created_by: string | null;
 }
 
+export interface Credit {
+  id: string;
+  client_name: string;
+  amount: number;
+  credit_date: string;
+  is_paid: boolean;
+  paid_at: string | null;
+  notes: string | null;
+  created_at: string;
+  created_by: string | null;
+}
+
 export interface SalonSettings {
   id: number;
   salon_name: string;
