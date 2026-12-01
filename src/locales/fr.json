@@ -187,5 +187,15 @@
       "pending": "En attente",
       "paid": "Payés"
     }
+  },
+  "advances": {
+    "takeTitle": "Prendre un Acompte",
+    "shortLabel": "Acompte",
+    "deductNotice": "Déduit de votre part uniquement",
+    "confirmTake": "Confirmer la prise d'un acompte de -{amount} DZD ? Il sera déduit de votre bénéfice.",
+    "confirmForBarber": "Enregistrer un acompte de -{amount} DZD pour {name} ?",
+    "addedToast": "Acompte de -{amount} DZD enregistré",
+    "historyTitle": "Suivi des Acomptes (Coiffeurs)",
+    "deleteConfirm": "Supprimer cet acompte ? Il sera recrédité à la part du coiffeur."
   }
 }
