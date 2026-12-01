@@ -11,7 +11,7 @@
  * Aucune donnée en base n'est modifiée : seul le filtre temporel s'ajuste.
  */
 
-import type { PeriodFilter, Transaction } from '../types';
+import type { BarberAdvance, PeriodFilter, Transaction } from '../types';
 
 /** Heure d'ouverture / début de journée (08h00) */
 export const DAY_START_HOUR = 8;
@@ -137,40 +137,66 @@ export function getPeriodStart(period: PeriodFilter, now: Date = new Date()): Da
 }
 
 /**
- * Calcule les gains d'un coiffeur/poste pour Jour (08h-01h), Semaine (Sam 08h-Ven nuit 01h) et Mois.
+ * Calcule les gains d'un coiffeur/poste pour Jour (01h-01h), Semaine et Mois,
+ * en déduisant ses acomptes uniquement de sa part (barberShare), sans toucher à salonShare.
  */
-export function getBarberPeriodEarnings(transactions: Transaction[], barberId: string) {
+export function getBarberPeriodEarnings(
+  transactions: Transaction[],
+  barberId: string,
+  advances: BarberAdvance[] = []
+) {
   const dayRange = getPeriodRange('day');
   const weekRange = getPeriodRange('week');
   const monthRange = getPeriodRange('month');
 
   const barberTxs = transactions.filter((t) => t.barber_id === barberId);
+  const barberAdvs = advances.filter((a) => a.barber_id === barberId);
 
-  const inRange = (t: Transaction, range: { start: Date; end: Date }) => {
-    const d = new Date(t.created_at);
+  const inRange = (createdAt: string, range: { start: Date; end: Date }) => {
+    const d = new Date(createdAt);
     return d >= range.start && d < range.end;
   };
 
-  const dayTxs = barberTxs.filter((t) => inRange(t, dayRange));
-  const weekTxs = barberTxs.filter((t) => inRange(t, weekRange));
-  const monthTxs = barberTxs.filter((t) => inRange(t, monthRange));
+  const dayTxs = barberTxs.filter((t) => inRange(t.created_at, dayRange));
+  const weekTxs = barberTxs.filter((t) => inRange(t.created_at, weekRange));
+  const monthTxs = barberTxs.filter((t) => inRange(t.created_at, monthRange));
+
+  const dayAdv = barberAdvs
+    .filter((a) => inRange(a.created_at, dayRange))
+    .reduce((s, a) => s + Number(a.amount), 0);
+  const weekAdv = barberAdvs
+    .filter((a) => inRange(a.created_at, weekRange))
+    .reduce((s, a) => s + Number(a.amount), 0);
+  const monthAdv = barberAdvs
+    .filter((a) => inRange(a.created_at, monthRange))
+    .reduce((s, a) => s + Number(a.amount), 0);
+
+  const dayGrossShare = dayTxs.reduce((s, t) => s + Number(t.barber_share), 0);
+  const weekGrossShare = weekTxs.reduce((s, t) => s + Number(t.barber_share), 0);
+  const monthGrossShare = monthTxs.reduce((s, t) => s + Number(t.barber_share), 0);
 
   return {
     day: {
       revenue: dayTxs.reduce((s, t) => s + Number(t.amount), 0),
-      barberShare: dayTxs.reduce((s, t) => s + Number(t.barber_share), 0),
+      grossBarberShare: dayGrossShare,
+      advances: dayAdv,
+      barberShare: dayGrossShare - dayAdv,
       salonShare: dayTxs.reduce((s, t) => s + Number(t.salon_share), 0),
       cuts: dayTxs.length,
     },
     week: {
       revenue: weekTxs.reduce((s, t) => s + Number(t.amount), 0),
-      barberShare: weekTxs.reduce((s, t) => s + Number(t.barber_share), 0),
+      grossBarberShare: weekGrossShare,
+      advances: weekAdv,
+      barberShare: weekGrossShare - weekAdv,
       salonShare: weekTxs.reduce((s, t) => s + Number(t.salon_share), 0),
       cuts: weekTxs.length,
     },
     month: {
       revenue: monthTxs.reduce((s, t) => s + Number(t.amount), 0),
-      barberShare: monthTxs.reduce((s, t) => s + Number(t.barber_share), 0),
+      grossBarberShare: monthGrossShare,
+      advances: monthAdv,
+      barberShare: monthGrossShare - monthAdv,
       salonShare: monthTxs.reduce((s, t) => s + Number(t.salon_share), 0),
       cuts: monthTxs.length,
     },
