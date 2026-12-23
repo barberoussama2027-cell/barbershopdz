@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Store, Plus, Edit3, Trash2, X, CheckCircle2, Scissors } from 'lucide-react';
+import { Storefront, Plus, PencilSimple, Trash, X, CheckCircle, Scissors } from '@phosphor-icons/react';
 import { useSalonData } from '../context/SalonDataContext';
 import { useLanguage } from '../context/LanguageContext';
 import type { Service } from '../types';
@@ -78,15 +78,15 @@ export const SettingsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="font-display text-2xl sm:text-3xl font-bold text-white">
+        <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#F8FAFC]">
           {t('settings.title')}
         </h2>
-        <p className="text-sm text-slate-400 mt-1">{t('settings.subtitle')}</p>
+        <p className="text-sm text-[#64748B] mt-1">{t('settings.subtitle')}</p>
       </div>
 
       {toast && (
-        <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-sm">
-          <CheckCircle2 className="w-4 h-4" />
+        <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-[#0D231E] border border-[#1B4B3E] text-[#34D399] text-sm">
+          <CheckCircle weight="fill" className="w-4 h-4" />
           <span>{toast}</span>
         </div>
       )}
@@ -94,10 +94,10 @@ export const SettingsPage: React.FC = () => {
       {/* Salon Identity */}
       <form
         onSubmit={(e) => void handleSaveSalon(e)}
-        className="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 sm:p-6 space-y-4"
+        className="rounded-2xl bg-[#181B23] border border-[#262B38] p-5 sm:p-6 space-y-4"
       >
-        <div className="flex items-center gap-2.5 text-white font-semibold">
-          <Store className="w-5 h-5 text-amber-400" />
+        <div className="flex items-center gap-2.5 text-[#F8FAFC] font-semibold">
+          <Storefront weight="regular" className="w-5 h-5 text-[#3B82F6]" />
           <h3>{t('settings.salonInfo')}</h3>
         </div>
         <div className="flex flex-col sm:flex-row gap-3">
@@ -107,11 +107,11 @@ export const SettingsPage: React.FC = () => {
             value={salonName}
             onChange={(e) => setSalonName(e.target.value)}
             placeholder={t('settings.salonName')}
-            className="flex-1 bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-4 py-2.5 text-sm text-white outline-none"
+            className="flex-1 bg-[#13161D] border border-[#262B38] focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-[#F8FAFC] outline-none"
           />
           <button
             type="submit"
-            className="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition cursor-pointer"
+            className="lux-btn px-6 py-2.5 bg-[#2563EB] hover:bg-[#3B82F6] text-[#F8FAFC] font-bold text-sm cursor-pointer"
           >
             {t('app.save')}
           </button>
@@ -119,17 +119,17 @@ export const SettingsPage: React.FC = () => {
       </form>
 
       {/* Services Catalog */}
-      <div className="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 sm:p-6 space-y-4">
+      <div className="rounded-2xl bg-[#181B23] border border-[#262B38] p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex items-center gap-2.5 text-white font-semibold">
-            <Scissors className="w-5 h-5 text-amber-400" />
+          <div className="flex items-center gap-2.5 text-[#F8FAFC] font-semibold">
+            <Scissors weight="regular" className="w-5 h-5 text-[#3B82F6]" />
             <h3>{t('settings.servicesTitle')}</h3>
           </div>
           <button
             onClick={openCreate}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm transition cursor-pointer self-start"
+            className="lux-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#3B82F6] text-[#F8FAFC] font-bold text-xs sm:text-sm transition cursor-pointer self-start"
           >
-            <Plus className="w-4 h-4" />
+            <Plus weight="bold" className="w-4 h-4" />
             <span>{t('settings.addService')}</span>
           </button>
         </div>
@@ -138,31 +138,31 @@ export const SettingsPage: React.FC = () => {
           {services.map((s) => (
             <div
               key={s.id}
-              className={`flex items-center justify-between p-4 rounded-xl bg-slate-950/70 border ${
-                s.is_active ? 'border-slate-800' : 'border-rose-500/30 opacity-60'
+              className={`flex items-center justify-between p-4 rounded-xl bg-[#13161D] border ${
+                s.is_active ? 'border-[#262B38]' : 'border-[#5B1D2D] opacity-65'
               }`}
             >
               <div className="min-w-0">
-                <p className="font-semibold text-white truncate">
+                <p className="font-semibold text-[#F8FAFC] truncate">
                   {language === 'ar' ? s.name_ar : s.name_fr}
                 </p>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-[#64748B] mt-0.5">
                   {language === 'ar' ? s.name_fr : s.name_ar} • {s.duration_min} min
                 </p>
               </div>
               <div className="flex items-center gap-3 shrink-0 ms-3">
-                <span className="font-bold text-amber-400 text-sm">{formatDZD(s.price)}</span>
+                <span className="font-bold text-[#3B82F6] text-sm">{formatDZD(s.price)}</span>
                 <button
                   onClick={() => openEdit(s)}
-                  className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
+                  className="lux-btn-secondary p-2 cursor-pointer"
                 >
-                  <Edit3 className="w-4 h-4" />
+                  <PencilSimple weight="regular" className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => void deleteService(s.id)}
-                  className="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 cursor-pointer"
+                  className="lux-btn-danger p-2 cursor-pointer"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <Trash weight="regular" className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -171,23 +171,23 @@ export const SettingsPage: React.FC = () => {
       </div>
 
       {modalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-slate-900 border border-slate-800 p-6 shadow-2xl">
+        <div className="lux-modal-backdrop fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-4">
+          <div className="lux-modal-panel w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-[#181B23] border border-[#262B38] p-6 shadow-xl">
             <div className="flex items-center justify-between mb-5">
-              <h3 className="font-bold text-lg text-white">
+              <h3 className="font-bold text-lg text-[#F8FAFC]">
                 {editing ? t('settings.editService') : t('settings.addService')}
               </h3>
               <button
                 onClick={() => setModalOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+                className="p-1.5 rounded-lg text-[#64748B] hover:text-[#F8FAFC] hover:bg-[#13161D] cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X weight="bold" className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={(e) => void handleSaveService(e)} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                   {t('settings.serviceNameFr')}
                 </label>
                 <input
@@ -195,11 +195,11 @@ export const SettingsPage: React.FC = () => {
                   required
                   value={nameFr}
                   onChange={(e) => setNameFr(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
+                  className="w-full bg-[#13161D] border border-[#262B38] focus:border-[#3B82F6] rounded-xl px-3.5 py-2.5 text-sm text-[#F8FAFC] outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                   {t('settings.serviceNameAr')}
                 </label>
                 <input
@@ -208,13 +208,13 @@ export const SettingsPage: React.FC = () => {
                   dir="rtl"
                   value={nameAr}
                   onChange={(e) => setNameAr(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
+                  className="w-full bg-[#13161D] border border-[#262B38] focus:border-[#3B82F6] rounded-xl px-3.5 py-2.5 text-sm text-[#F8FAFC] outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                     {t('settings.price')}
                   </label>
                   <input
@@ -223,11 +223,11 @@ export const SettingsPage: React.FC = () => {
                     required
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
+                    className="w-full bg-[#13161D] border border-[#262B38] focus:border-[#3B82F6] rounded-xl px-3.5 py-2.5 text-sm text-[#F8FAFC] outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
                     {t('settings.duration')}
                   </label>
                   <input
@@ -236,17 +236,17 @@ export const SettingsPage: React.FC = () => {
                     required
                     value={duration}
                     onChange={(e) => setDuration(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none"
+                    className="w-full bg-[#13161D] border border-[#262B38] focus:border-[#3B82F6] rounded-xl px-3.5 py-2.5 text-sm text-[#F8FAFC] outline-none"
                   />
                 </div>
               </div>
 
-              <label className="flex items-center gap-2.5 text-sm text-slate-300 cursor-pointer">
+              <label className="flex items-center gap-2.5 text-sm text-[#CBD5E1] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={isActive}
                   onChange={(e) => setIsActive(e.target.checked)}
-                  className="rounded accent-amber-500 w-4 h-4"
+                  className="rounded accent-[#3B82F6] w-4 h-4"
                 />
                 <span>{t('app.active')}</span>
               </label>
@@ -255,13 +255,13 @@ export const SettingsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold text-slate-200 cursor-pointer"
+                  className="lux-btn-secondary flex-1 py-2.5 text-sm font-semibold cursor-pointer"
                 >
                   {t('app.cancel')}
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold cursor-pointer"
+                  className="lux-btn flex-1 py-2.5 bg-[#2563EB] hover:bg-[#3B82F6] text-[#F8FAFC] text-sm font-bold cursor-pointer"
                 >
                   {t('app.save')}
                 </button>
