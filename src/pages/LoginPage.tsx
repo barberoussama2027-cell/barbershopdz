@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lock, Mail, Languages, Sparkles, UserCheck, X } from 'lucide-react';
+import { Lock, EnvelopeSimple, Translate, Key, UserCheck, X } from '@phosphor-icons/react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useSalonData } from '../context/SalonDataContext';
@@ -82,37 +82,34 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen text-slate-100 flex flex-col items-center justify-center p-4 relative overflow-hidden">
-      {/* Decorative luxury ambient glows */}
-      <div className="pointer-events-none absolute -top-40 -start-40 w-[480px] h-[480px] rounded-full bg-amber-500/10 blur-[110px]" />
-      <div className="pointer-events-none absolute -bottom-40 -end-40 w-[480px] h-[480px] rounded-full bg-amber-600/10 blur-[110px]" />
-
-      <div className="w-full max-w-md relative z-10 space-y-6">
+    <div className="min-h-screen bg-transparent text-[#F8FAFC] flex flex-col items-center justify-center p-4">
+      <div className="w-full max-w-md space-y-5">
         <div className="flex justify-end">
           <button
             onClick={toggleLanguage}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900/80 border border-amber-500/20 hover:border-amber-400/50 text-xs font-semibold text-slate-200 transition cursor-pointer backdrop-blur-md"
+            className="lux-btn-secondary flex items-center gap-2 px-3.5 py-2 text-xs font-semibold cursor-pointer"
           >
-            <Languages className="w-4 h-4 text-amber-400" />
+            <Translate weight="regular" className="w-4 h-4 text-[#3B82F6]" />
             <span>{language === 'fr' ? 'العربية' : 'Français'}</span>
           </button>
         </div>
 
-        <div className="premium-card rounded-3xl border border-amber-500/20 p-6 sm:p-8 shadow-2xl">
+        <div className="premium-card lux-card lux-page rounded-3xl border border-[#262B38] p-6 sm:p-8">
           <div className="flex flex-col items-center text-center mb-8">
-            <BarberLogo size="lg" className="mb-4" />
-            <h1 className="font-display text-3xl font-extrabold gold-gradient-text tracking-tight">
+            <BarberLogo size="lg" animated className="mb-4" />
+            <h1 className="font-display lux-wordmark text-3xl font-extrabold text-[#F8FAFC] tracking-tight">
               {salonSettings.salon_name || 'Oussama Barber'}
             </h1>
-            <p className="text-xs uppercase tracking-[0.2em] text-amber-400/75 font-semibold mt-1">
+            <div className="lux-rule w-20 my-2.5" />
+            <p className="text-xs uppercase tracking-[0.2em] text-[#3B82F6] font-semibold">
               {t('auth.loginTitle')}
             </p>
-            <p className="text-sm text-slate-400 mt-2">{t('auth.loginSubtitle')}</p>
+            <p className="text-sm text-[#64748B] mt-2">{t('auth.loginSubtitle')}</p>
           </div>
 
           {savedAccounts.length > 0 && (
-            <div className="mb-5 p-3 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2">
-              <p className="text-[11px] font-semibold text-slate-400">
+            <div className="mb-5 p-3 rounded-2xl bg-[#13161D] border border-[#262B38] space-y-2">
+              <p className="text-[11px] font-semibold text-[#64748B]">
                 {t('auth.savedAccounts')}
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -123,18 +120,18 @@ export const LoginPage: React.FC = () => {
                     onClick={() => setEmail(acc.email)}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer border ${
                       email.toLowerCase() === acc.email.toLowerCase()
-                        ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-sm'
-                        : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-700'
+                        ? 'bg-[#13161D] text-[#3B82F6] border-[#363D4F]'
+                        : 'bg-[#181B23] text-[#CBD5E1] border-[#262B38] hover:border-[#363D4F]'
                     }`}
                   >
-                    <UserCheck className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <UserCheck weight="fill" className="w-3.5 h-3.5 text-[#3B82F6] shrink-0" />
                     <span className="truncate max-w-[170px]">{acc.email}</span>
                     <span
                       onClick={(e) => removeSavedAccount(acc.email, e)}
                       title={t('auth.removeAccount')}
-                      className="p-0.5 rounded hover:bg-slate-800 text-slate-400 hover:text-rose-400 ms-1 cursor-pointer"
+                      className="p-0.5 rounded hover:bg-[#13161D] text-[#64748B] hover:text-[#FB7185] ms-1 cursor-pointer"
                     >
-                      <X className="w-3 h-3" />
+                      <X weight="bold" className="w-3 h-3" />
                     </span>
                   </button>
                 ))}
@@ -144,56 +141,56 @@ export const LoginPage: React.FC = () => {
 
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+              <label className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
                 {t('auth.email')}
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-500 absolute top-1/2 -translate-y-1/2 start-3.5" />
+                <EnvelopeSimple weight="regular" className="w-4 h-4 text-[#64748B] absolute top-1/2 -translate-y-1/2 start-3.5" />
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="nom@salon.dz"
-                  className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl ps-10 pe-4 py-3 text-sm text-white placeholder:text-slate-600 outline-none transition"
+                  className="w-full bg-[#13161D] border border-[#262B38] focus:border-[#3B82F6] rounded-xl ps-10 pe-4 py-3 text-sm text-[#F8FAFC] placeholder:text-[#64748B] outline-none transition"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+              <label className="block text-xs font-semibold text-[#CBD5E1] mb-1.5">
                 {t('auth.password')}
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-500 absolute top-1/2 -translate-y-1/2 start-3.5" />
+                <Lock weight="regular" className="w-4 h-4 text-[#64748B] absolute top-1/2 -translate-y-1/2 start-3.5" />
                 <input
                   type="password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl ps-10 pe-4 py-3 text-sm text-white placeholder:text-slate-600 outline-none transition"
+                  className="w-full bg-[#13161D] border border-[#262B38] focus:border-[#3B82F6] rounded-xl ps-10 pe-4 py-3 text-sm text-[#F8FAFC] placeholder:text-[#64748B] outline-none transition"
                 />
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 hover:border-amber-500/40 transition">
+            <div className="p-3 rounded-xl bg-[#13161D] border border-[#262B38] hover:border-[#3B82F6]/50 transition">
               <label className="flex items-center justify-between cursor-pointer select-none">
-                <span className="flex items-center gap-2 text-xs font-semibold text-slate-200">
-                  <span className="w-2 h-2 rounded-full bg-amber-400 shadow-sm shadow-amber-400/50" />
+                <span className="flex items-center gap-2 text-xs font-semibold text-[#F8FAFC]">
+                  <span className="w-2 h-2 rounded-full bg-[#2563EB]" />
                   {t('auth.rememberMe')}
                 </span>
                 <input
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="w-4 h-4 rounded accent-amber-500 cursor-pointer"
+                  className="w-4 h-4 rounded accent-[#3B82F6] cursor-pointer"
                 />
               </label>
             </div>
 
             {errorKey && (
-              <div className="rounded-xl bg-rose-500/10 border border-rose-500/30 px-4 py-2.5 text-xs text-rose-300">
+              <div className="rounded-xl bg-[#27131A] border border-[#5B1D2D] px-4 py-2.5 text-xs text-[#FB7185]">
                 {t(errorKey)}
               </div>
             )}
@@ -201,45 +198,45 @@ export const LoginPage: React.FC = () => {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/20 transition disabled:opacity-60 cursor-pointer"
+              className="lux-btn w-full py-3.5 rounded-xl bg-[#2563EB] hover:bg-[#3B82F6] text-[#F8FAFC] font-bold text-sm disabled:opacity-60 cursor-pointer"
             >
               {submitting ? t('auth.signingIn') : t('auth.signIn')}
             </button>
           </form>
 
           {isDemoMode && (
-            <div className="mt-7 pt-6 border-t border-slate-800 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-semibold text-amber-400">
-                <Sparkles className="w-4 h-4" />
+            <div className="mt-7 pt-6 border-t border-[#262B38] space-y-3">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#3B82F6]">
+                <Key weight="regular" className="w-4 h-4" />
                 <span>{t('auth.demoQuickLogin')}</span>
               </div>
               <div className="grid grid-cols-1 gap-2">
                 <button
                   type="button"
                   onClick={() => signInDemo('demo-gerant-1')}
-                  className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-sm text-amber-200 font-medium transition cursor-pointer"
+                  className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#13161D] hover:bg-[#13161D] border border-[#363D4F] text-sm text-[#3B82F6] font-medium transition cursor-pointer"
                 >
                   <span className="flex items-center gap-2">
-                    <UserCheck className="w-4 h-4 text-amber-400" />
+                    <UserCheck weight="fill" className="w-4 h-4 text-[#3B82F6]" />
                     {t('auth.demoGerant')}
                   </span>
-                  <span className="text-xs text-amber-400/80">gerant@barbershop.dz</span>
+                  <span className="text-xs text-[#3B82F6]/80">gerant@barbershop.dz</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => signInDemo('demo-coiffeur-1')}
-                  className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700 text-sm text-slate-200 font-medium transition cursor-pointer"
+                  className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#13161D] hover:bg-[#13161D] border border-[#262B38] text-sm text-[#F8FAFC] font-medium transition cursor-pointer"
                 >
                   <span>{t('auth.demoCoiffeur1')}</span>
-                  <span className="text-xs text-slate-400">55%</span>
+                  <span className="text-xs text-[#64748B]">55%</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => signInDemo('demo-coiffeur-2')}
-                  className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700 text-sm text-slate-200 font-medium transition cursor-pointer"
+                  className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-[#13161D] hover:bg-[#13161D] border border-[#262B38] text-sm text-[#F8FAFC] font-medium transition cursor-pointer"
                 >
                   <span>{t('auth.demoCoiffeur2')}</span>
-                  <span className="text-xs text-slate-400">50%</span>
+                  <span className="text-xs text-[#64748B]">50%</span>
                 </button>
               </div>
             </div>

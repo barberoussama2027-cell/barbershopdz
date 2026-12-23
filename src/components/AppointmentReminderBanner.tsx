@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BellRing, Phone, CheckCircle2, X } from 'lucide-react';
+import { BellRinging, Phone, CheckCircle, X } from '@phosphor-icons/react';
 import { useSalonData } from '../context/SalonDataContext';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -63,20 +63,20 @@ export const AppointmentReminderBanner: React.FC = () => {
         return (
           <div
             key={apt.id}
-            className="rounded-2xl bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-slate-900 border border-amber-500/45 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg shadow-amber-500/10"
+            className="rounded-2xl bg-[#13161D] border border-[#363D4F] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[0_1px_2px_rgba(24,22,20,0.04)]"
           >
             <div className="flex items-start sm:items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0 animate-pulse">
-                <BellRing className="w-5 h-5" />
+              <div className="w-9 h-9 rounded-xl bg-[#2563EB]/15 text-[#3B82F6] flex items-center justify-center shrink-0">
+                <BellRinging weight="fill" className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#3B82F6]">
                   {t('appointments.reminderBannerTitle')} • {timeStr}
                 </p>
-                <p className="text-sm sm:text-base font-bold text-white truncate">
+                <p className="text-sm sm:text-base font-bold text-[#F8FAFC] truncate">
                   {apt.client_first_name} {apt.client_last_name}
                 </p>
-                <p className="text-xs text-slate-300 truncate">
+                <p className="text-xs text-[#CBD5E1] truncate">
                   {apt.phone}
                   {apt.notes ? ` • ${apt.notes}` : ''}
                 </p>
@@ -86,24 +86,24 @@ export const AppointmentReminderBanner: React.FC = () => {
             <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
               <a
                 href={`tel:${apt.phone.replace(/\s+/g, '')}`}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 text-xs font-bold transition"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#131E33] hover:bg-[#182842] border border-[#253D63] text-[#38BDF8] text-xs font-bold transition"
               >
-                <Phone className="w-3.5 h-3.5" />
+                <Phone weight="regular" className="w-3.5 h-3.5" />
                 <span>{t('appointments.call')}</span>
               </a>
               <button
                 onClick={() => void updateAppointmentStatus(apt.id, 'completed')}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-bold transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#0D231E] hover:bg-[#112E26] border border-[#1B4B3E] text-[#34D399] text-xs font-bold transition cursor-pointer"
               >
-                <CheckCircle2 className="w-3.5 h-3.5" />
+                <CheckCircle weight="fill" className="w-3.5 h-3.5" />
                 <span>{t('appointments.markDone')}</span>
               </button>
               <button
                 onClick={() => setDismissedIds((prev) => [...prev, apt.id])}
-                className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition cursor-pointer"
+                className="p-2 rounded-xl bg-[#13161D] hover:bg-[#363D4F] text-[#CBD5E1] transition cursor-pointer"
                 title={t('app.close')}
               >
-                <X className="w-4 h-4" />
+                <X weight="bold" className="w-4 h-4" />
               </button>
             </div>
           </div>

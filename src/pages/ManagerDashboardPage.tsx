@@ -1,20 +1,21 @@
 import React, { useMemo, useState } from 'react';
 import {
-  TrendingUp,
+  TrendUp,
   Wallet,
   Receipt,
   Users,
   Scissors,
-  BarChart3,
+  ChartBar,
   Clock,
-  Calendar,
-  Trash2,
+  CalendarBlank,
+  Trash,
   MinusCircle,
-} from 'lucide-react';
+} from '@phosphor-icons/react';
 import { useSalonData } from '../context/SalonDataContext';
 import { useLanguage } from '../context/LanguageContext';
 import type { PeriodFilter } from '../types';
 import { RevenueProfitChart, TrafficBarChart, type ChartPoint, type TrafficPoint } from '../components/Charts';
+import { LuxNumber } from '../components/LuxNumber';
 import { getPeriodRange, getBarberPeriodEarnings } from '../lib/periods';
 
 export const ManagerDashboardPage: React.FC = () => {
@@ -22,6 +23,7 @@ export const ManagerDashboardPage: React.FC = () => {
     useSalonData();
   const { language, t, formatDZD } = useLanguage();
   const [period, setPeriod] = useState<PeriodFilter>('month');
+  const [trafficMode, setTrafficMode] = useState<'hourly' | 'daily'>('hourly');
 
   const handleDeleteTx = async (id: string) => {
     if (!window.confirm(t('dashboard.deleteTxConfirm'))) return;
@@ -221,29 +223,27 @@ export const ManagerDashboardPage: React.FC = () => {
       {/* Header + Period Switcher */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="font-display text-2xl sm:text-3xl font-bold gold-gradient-text">
+          <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#F8FAFC]">
             {t('dashboard.title')}
           </h2>
-          <p className="text-sm text-slate-400 mt-1">{t('dashboard.subtitle')}</p>
+          <p className="text-sm text-[#64748B] mt-1">{t('dashboard.subtitle')}</p>
         </div>
 
         <div className="flex flex-col sm:items-end gap-1.5 w-full sm:w-auto">
-          <div className="grid grid-cols-2 sm:inline-flex gap-1 sm:gap-0 p-1 rounded-2xl bg-slate-900/90 border border-amber-500/20 shadow-inner w-full sm:w-auto">
+          <div className="lux-seg grid grid-cols-2 sm:inline-flex gap-1 w-full sm:w-auto">
             {periods.map((p) => (
               <button
                 key={p}
                 onClick={() => setPeriod(p)}
-                className={`px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer text-center ${
-                  period === p
-                    ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
-                    : 'text-slate-400 hover:text-white'
+                className={`lux-seg-item px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-semibold cursor-pointer text-center ${
+                  period === p ? 'lux-seg-item-active' : ''
                 }`}
               >
                 {t(`periods.${p}`)}
               </button>
             ))}
           </div>
-          <p className="text-[11px] text-slate-400 px-1">
+          <p className="text-[11px] text-[#64748B] px-1">
             {periodRange.start.toLocaleDateString(language === 'ar' ? 'ar-DZ' : 'fr-FR', {
               weekday: 'short',
               day: '2-digit',
@@ -260,119 +260,122 @@ export const ManagerDashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 4 Main KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
-        <div className="premium-card rounded-2xl border border-amber-500/20 p-5 lg:p-6">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-            <span>{t('dashboard.grossRevenue')}</span>
-            <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
-              <TrendingUp className="w-5 h-5" />
+      {/* Ligne 2 — Bandeau asymétrique : Bénéfice net + 3 KPIs unifiés */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+        <div
+          style={{ '--i': 0 } as React.CSSProperties}
+          className={`xl:col-span-5 lux-card lux-stagger rounded-2xl p-5 lg:p-6 border flex flex-col justify-between ${
+            kpis.netMargin >= 0
+              ? 'bg-[#0D231E] border-[#1B4B3E]'
+              : 'bg-[#27131A] border-[#5B1D2D]'
+          }`}
+        >
+          <div className="flex items-center justify-between text-[#3B82F6] text-xs font-semibold">
+            <span>{t('dashboard.netMargin')}</span>
+            <div className="w-9 h-9 rounded-lg bg-[#34D399]/20 text-[#34D399] flex items-center justify-center">
+              <Wallet weight="fill" className="w-4 h-4" />
             </div>
           </div>
-          <p className="text-2xl sm:text-3xl font-bold text-white mt-3">{formatDZD(kpis.grossRevenue)}</p>
-          <p className="text-xs text-slate-400 mt-1.5">
-            {kpis.totalCuts} {t('dashboard.totalCuts').toLowerCase()}
-          </p>
-        </div>
-
-        <div className="premium-card rounded-2xl border border-slate-800 p-5 lg:p-6">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-            <span>{t('dashboard.barberCommissions')}</span>
-            <div className="w-10 h-10 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center">
-              <Users className="w-5 h-5" />
-            </div>
+          <div className="mt-4">
+            <p className="text-3xl sm:text-4xl font-extrabold text-[#F8FAFC] tracking-tight">
+              <LuxNumber value={kpis.netMargin} format={formatDZD} />
+            </p>
+            <p className="text-[11px] text-[#64748B] mt-2">{t('dashboard.netMarginFormula')}</p>
           </div>
-          <p className="text-2xl sm:text-3xl font-bold text-sky-300 mt-3">
-            {formatDZD(kpis.barberCommissions)}
-          </p>
-          <p className="text-xs text-slate-400 mt-1.5">
-            {t('dashboard.avgTicket')}: {formatDZD(kpis.avgTicket)}
-          </p>
-        </div>
-
-        <div className="premium-card rounded-2xl border border-slate-800 p-5 lg:p-6">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-            <span>{t('dashboard.totalExpenses')}</span>
-            <div className="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center">
-              <Receipt className="w-5 h-5" />
-            </div>
-          </div>
-          <p className="text-2xl sm:text-3xl font-bold text-rose-300 mt-3">{formatDZD(kpis.totalExpenses)}</p>
-          <p className="text-xs text-slate-400 mt-1.5">
-            {filteredExpenses.length} {t('nav.expenses').toLowerCase()}
-          </p>
         </div>
 
         <div
-          className={`rounded-2xl p-5 lg:p-6 border shadow-lg ${
-            kpis.netMargin >= 0
-              ? 'bg-gradient-to-br from-emerald-950/80 to-slate-900 border-emerald-500/40'
-              : 'bg-gradient-to-br from-rose-950/80 to-slate-900 border-rose-500/40'
-          }`}
+          style={{ '--i': 1 } as React.CSSProperties}
+          className="xl:col-span-7 premium-card lux-card lux-stagger rounded-2xl border border-[#262B38] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#262B38]"
         >
-          <div className="flex items-center justify-between text-slate-300 text-xs font-semibold">
-            <span>{t('dashboard.netMargin')}</span>
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
-              <Wallet className="w-5 h-5" />
+          <div className="p-5 lg:p-6 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-[#64748B] text-xs font-semibold">
+              <span>{t('dashboard.grossRevenue')}</span>
+              <TrendUp weight="regular" className="w-4 h-4 text-[#3B82F6]" />
             </div>
+            <p className="text-xl sm:text-2xl font-bold text-[#F8FAFC] mt-3">
+              <LuxNumber value={kpis.grossRevenue} format={formatDZD} />
+            </p>
+            <p className="text-xs text-[#64748B] mt-1.5 lux-nums">
+              {kpis.totalCuts} {t('dashboard.totalCuts').toLowerCase()}
+            </p>
           </div>
-          <p
-            className={`text-2xl sm:text-3xl font-extrabold mt-3 ${
-              kpis.netMargin >= 0 ? 'text-emerald-400' : 'text-rose-400'
-            }`}
-          >
-            {formatDZD(kpis.netMargin)}
-          </p>
-          <p className="text-[11px] text-slate-400 mt-1.5">{t('dashboard.netMarginFormula')}</p>
+
+          <div className="p-5 lg:p-6 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-[#64748B] text-xs font-semibold">
+              <span>{t('dashboard.barberCommissions')}</span>
+              <Users weight="regular" className="w-4 h-4 text-[#38BDF8]" />
+            </div>
+            <p className="text-xl sm:text-2xl font-bold text-[#38BDF8] mt-3">
+              <LuxNumber value={kpis.barberCommissions} format={formatDZD} />
+            </p>
+            <p className="text-xs text-[#64748B] mt-1.5 lux-nums">
+              {t('dashboard.avgTicket')}: {formatDZD(kpis.avgTicket)}
+            </p>
+          </div>
+
+          <div className="p-5 lg:p-6 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-[#64748B] text-xs font-semibold">
+              <span>{t('dashboard.totalExpenses')}</span>
+              <Receipt weight="regular" className="w-4 h-4 text-[#FB7185]" />
+            </div>
+            <p className="text-xl sm:text-2xl font-bold text-[#FB7185] mt-3">
+              <LuxNumber value={kpis.totalExpenses} format={formatDZD} />
+            </p>
+            <p className="text-xs text-[#64748B] mt-1.5 lux-nums">
+              {filteredExpenses.length} {t('nav.expenses').toLowerCase()}
+            </p>
+          </div>
         </div>
       </div>
 
       {/* Chiffre Journalier (Aujourd'hui) par Poste — sans pourcentage */}
-      <div className="rounded-2xl bg-slate-900/80 border border-slate-800 p-5">
+      <div className="rounded-2xl bg-[#181B23] border border-[#262B38] p-5">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-4">
           <div>
-            <h3 className="font-semibold text-white flex items-center gap-2">
-              <Scissors className="w-4 h-4 text-emerald-400" />
+            <h3 className="font-semibold text-[#F8FAFC] flex items-center gap-2">
+              <Scissors weight="regular" className="w-4 h-4 text-[#3B82F6]" />
               {t('dashboard.dailyStationGrossTitle')}
             </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-[#64748B] mt-0.5">
               {t('dashboard.dailyStationGrossSubtitle')}
             </p>
           </div>
-          <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full self-start sm:self-auto">
+          <span className="text-xs font-bold text-[#34D399] bg-[#0D231E] border border-[#1B4B3E] px-3 py-1 rounded-full self-start sm:self-auto">
             {formatDZD(dailyStationGross.reduce((sum, item) => sum + item.gross, 0))}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3.5">
-          {dailyStationGross.map(({ profile: p, gross, cuts }) => (
+        <div className="flex overflow-x-auto gap-3 pb-1 -mx-1 px-1 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-3.5">
+          {dailyStationGross.map(({ profile: p, gross, cuts }, idx) => (
             <div
               key={p.id}
-              className={`rounded-2xl bg-slate-950/80 p-4 border shadow-md transition ${
+              style={{ '--i': idx } as React.CSSProperties}
+              className={`lux-card lux-stagger min-w-[168px] sm:min-w-0 shrink-0 sm:shrink rounded-xl bg-[#13161D] p-4 border ${
                 p.role === 'gerant'
-                  ? 'border-amber-500/35'
-                  : 'border-emerald-500/25 hover:border-emerald-500/40'
+                  ? 'border-[#363D4F]'
+                  : 'border-[#262B38]'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-white truncate">{p.full_name}</p>
+                <p className="text-xs font-semibold text-[#F8FAFC] truncate">{p.full_name}</p>
                 {p.role === 'gerant' && (
-                  <span className="text-[10px] uppercase tracking-wider bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded-md font-bold shrink-0">
+                  <span className="text-[10px] uppercase tracking-wider bg-[#13161D] text-[#3B82F6] px-1.5 py-0.5 rounded-md font-bold shrink-0">
                     {t('roles.gerant')}
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-slate-400 truncate mt-0.5">
+              <p className="text-[11px] text-[#64748B] truncate mt-0.5">
                 {p.station_name || '-'}
               </p>
               <p
                 className={`text-xl font-bold mt-2 truncate ${
-                  p.role === 'gerant' ? 'text-amber-400' : 'text-emerald-400'
+                  p.role === 'gerant' ? 'text-[#3B82F6]' : 'text-[#34D399]'
                 }`}
               >
                 {formatDZD(gross)}
               </p>
-              <p className="text-[11px] text-slate-400 mt-0.5">
+              <p className="text-[11px] text-[#64748B] mt-0.5">
                 {cuts} {t('barbers.cutsCount').toLowerCase()}
               </p>
             </div>
@@ -380,44 +383,63 @@ export const ManagerDashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Charts Grid */}
+      {/* Charts Grid — Recettes (2/3) + Affluence avec onglet segmenté (1/3) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <div className="lg:col-span-2 rounded-2xl bg-slate-900/80 border border-slate-800 p-5">
+        <div className="lg:col-span-2 rounded-2xl bg-[#181B23] border border-[#262B38] p-5">
           <div className="flex items-center gap-2 mb-4">
-            <BarChart3 className="w-5 h-5 text-amber-400" />
-            <h3 className="font-semibold text-white">{t('dashboard.revenueChartTitle')}</h3>
+            <ChartBar weight="regular" className="w-5 h-5 text-[#3B82F6]" />
+            <h3 className="font-semibold text-[#F8FAFC]">{t('dashboard.revenueChartTitle')}</h3>
           </div>
           <RevenueProfitChart data={revenueChartData} />
         </div>
 
-        <div className="space-y-5">
-          <div className="rounded-2xl bg-slate-900/80 border border-slate-800 p-5">
-            <div className="flex items-center gap-2 mb-3">
-              <Clock className="w-4 h-4 text-sky-400" />
-              <h3 className="font-semibold text-sm text-white">
-                {t('dashboard.trafficChartTitle')}
+        <div className="rounded-2xl bg-[#181B23] border border-[#262B38] p-5 flex flex-col justify-between gap-4">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2 min-w-0">
+              {trafficMode === 'hourly' ? (
+                <Clock weight="regular" className="w-4 h-4 text-[#3B82F6] shrink-0" />
+              ) : (
+                <CalendarBlank weight="regular" className="w-4 h-4 text-[#3B82F6] shrink-0" />
+              )}
+              <h3 className="font-semibold text-sm text-[#F8FAFC] truncate">
+                {trafficMode === 'hourly'
+                  ? t('dashboard.trafficChartTitle')
+                  : t('dashboard.dailyTrafficTitle')}
               </h3>
             </div>
-            <TrafficBarChart data={hourlyTraffic} accent="sky" />
-          </div>
-
-          <div className="rounded-2xl bg-slate-900/80 border border-slate-800 p-5">
-            <div className="flex items-center gap-2 mb-3">
-              <Calendar className="w-4 h-4 text-amber-400" />
-              <h3 className="font-semibold text-sm text-white">
-                {t('dashboard.dailyTrafficTitle')}
-              </h3>
+            <div className="lux-seg inline-flex gap-0.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setTrafficMode('hourly')}
+                className={`lux-seg-item px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
+                  trafficMode === 'hourly' ? 'lux-seg-item-active' : ''
+                }`}
+              >
+                {language === 'ar' ? 'ساعة' : 'Heure'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setTrafficMode('daily')}
+                className={`lux-seg-item px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${
+                  trafficMode === 'daily' ? 'lux-seg-item-active' : ''
+                }`}
+              >
+                {language === 'ar' ? 'يوم' : 'Jour'}
+              </button>
             </div>
-            <TrafficBarChart data={dailyTraffic} accent="amber" />
           </div>
+          <TrafficBarChart
+            data={trafficMode === 'hourly' ? hourlyTraffic : dailyTraffic}
+            accent={trafficMode === 'hourly' ? 'sky' : 'amber'}
+          />
         </div>
       </div>
 
       {/* Barber Performance + Recent Transactions */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <div className="rounded-2xl bg-slate-900/80 border border-slate-800 p-5">
-          <h3 className="font-semibold text-white mb-4 flex items-center gap-2">
-            <Users className="w-4 h-4 text-amber-400" />
+        <div className="rounded-2xl bg-[#181B23] border border-[#262B38] p-5">
+          <h3 className="font-semibold text-[#F8FAFC] mb-4 flex items-center gap-2">
+            <Users weight="regular" className="w-4 h-4 text-[#3B82F6]" />
             {t('dashboard.barberPerformance')}
           </h3>
           <div className="space-y-3">
@@ -425,33 +447,33 @@ export const ManagerDashboardPage: React.FC = () => {
               ({ barber, cuts, revenue, barberShare, periodAdvances, salonShare, breakdown }) => (
               <div
                 key={barber.id}
-                className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/80 space-y-2.5 hover:border-slate-700 transition"
+                className="p-3.5 rounded-xl bg-[#13161D] border border-[#262B38] space-y-2.5 hover:border-[#363D4F] transition"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-sm text-white flex items-center gap-1.5 flex-wrap">
+                    <p className="font-semibold text-sm text-[#F8FAFC] flex items-center gap-1.5 flex-wrap">
                       <span className="truncate">{barber.full_name}</span>
                       {barber.role === 'gerant' && (
-                        <span className="text-[10px] uppercase tracking-wider bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded-md font-bold">
+                        <span className="text-[10px] uppercase tracking-wider bg-[#13161D] text-[#3B82F6] px-1.5 py-0.5 rounded-md font-bold">
                           {t('roles.gerant')}
                         </span>
                       )}
-                      <span className="text-xs text-amber-400 font-normal">
+                      <span className="text-xs text-[#3B82F6] font-normal">
                         ({barber.commission_rate}%)
                       </span>
                     </p>
-                    <p className="text-xs text-slate-400 truncate">
+                    <p className="text-xs text-[#64748B] truncate">
                       {barber.station_name || '-'} • {cuts} {t('barbers.cutsCount').toLowerCase()} ({t(`periods.${period}`)})
                     </p>
                   </div>
                   <div className="text-end shrink-0">
-                    <p className="text-sm font-bold text-white">{formatDZD(revenue)}</p>
-                    <p className="text-[11px] text-slate-400">
-                      <span className="text-sky-400 font-medium">{formatDZD(barberShare)}</span> /{' '}
-                      <span className="text-emerald-400 font-medium">{formatDZD(salonShare)}</span>
+                    <p className="text-sm font-bold text-[#F8FAFC]">{formatDZD(revenue)}</p>
+                    <p className="text-[11px] text-[#64748B]">
+                      <span className="text-[#38BDF8] font-medium">{formatDZD(barberShare)}</span> /{' '}
+                      <span className="text-[#34D399] font-medium">{formatDZD(salonShare)}</span>
                     </p>
                     {periodAdvances > 0 && (
-                      <p className="text-[10px] text-rose-400 font-semibold">
+                      <p className="text-[10px] text-[#FB7185] font-semibold">
                         -{formatDZD(periodAdvances)} {t('advances.shortLabel')}
                       </p>
                     )}
@@ -459,31 +481,31 @@ export const ManagerDashboardPage: React.FC = () => {
                 </div>
 
                 {/* Mini breakdown Jour / Semaine / Mois pour ce poste */}
-                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800/70 text-center">
-                  <div className="p-1.5 rounded-lg bg-slate-900/80 border border-emerald-500/20">
-                    <p className="text-[10px] text-slate-400 font-medium">{t('periods.day')}</p>
-                    <p className="text-xs font-bold text-emerald-400 mt-0.5">
+                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#262B38] text-center">
+                  <div className="p-1.5 rounded-lg bg-[#181B23] border border-[#1B4B3E]">
+                    <p className="text-[10px] text-[#64748B] font-medium">{t('periods.day')}</p>
+                    <p className="text-xs font-bold text-[#34D399] mt-0.5">
                       {formatDZD(breakdown.day.barberShare)}
                     </p>
-                    <p className="text-[9px] text-slate-500">
+                    <p className="text-[9px] text-[#64748B]">
                       CA: {formatDZD(breakdown.day.revenue)}
                     </p>
                   </div>
-                  <div className="p-1.5 rounded-lg bg-slate-900/80 border border-amber-500/20">
-                    <p className="text-[10px] text-slate-400 font-medium">{t('periods.week')}</p>
-                    <p className="text-xs font-bold text-amber-400 mt-0.5">
+                  <div className="p-1.5 rounded-lg bg-[#181B23] border border-[#363D4F]">
+                    <p className="text-[10px] text-[#64748B] font-medium">{t('periods.week')}</p>
+                    <p className="text-xs font-bold text-[#3B82F6] mt-0.5">
                       {formatDZD(breakdown.week.barberShare)}
                     </p>
-                    <p className="text-[9px] text-slate-500">
+                    <p className="text-[9px] text-[#64748B]">
                       CA: {formatDZD(breakdown.week.revenue)}
                     </p>
                   </div>
-                  <div className="p-1.5 rounded-lg bg-slate-900/80 border border-sky-500/20">
-                    <p className="text-[10px] text-slate-400 font-medium">{t('periods.month')}</p>
-                    <p className="text-xs font-bold text-sky-400 mt-0.5">
+                  <div className="p-1.5 rounded-lg bg-[#181B23] border border-[#253D63]">
+                    <p className="text-[10px] text-[#64748B] font-medium">{t('periods.month')}</p>
+                    <p className="text-xs font-bold text-[#38BDF8] mt-0.5">
                       {formatDZD(breakdown.month.barberShare)}
                     </p>
-                    <p className="text-[9px] text-slate-500">
+                    <p className="text-[9px] text-[#64748B]">
                       CA: {formatDZD(breakdown.month.revenue)}
                     </p>
                   </div>
@@ -493,13 +515,13 @@ export const ManagerDashboardPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="rounded-2xl bg-slate-900/80 border border-slate-800 p-5">
+        <div className="rounded-2xl bg-[#181B23] border border-[#262B38] p-5">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-4">
-            <h3 className="font-semibold text-white flex items-center gap-2">
-              <Scissors className="w-4 h-4 text-amber-400" />
+            <h3 className="font-semibold text-[#F8FAFC] flex items-center gap-2">
+              <Scissors weight="regular" className="w-4 h-4 text-[#3B82F6]" />
               {t('dashboard.recentTransactions')}
             </h3>
-            <span className="text-[11px] text-amber-400/80">
+            <span className="text-[11px] text-[#3B82F6]">
               {t('dashboard.onlyGerantCanDelete')}
             </span>
           </div>
@@ -509,13 +531,13 @@ export const ManagerDashboardPage: React.FC = () => {
               return (
                 <div
                   key={tx.id}
-                  className="flex items-center justify-between p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 text-sm"
+                  className="flex items-center justify-between p-3 rounded-xl bg-[#13161D] border border-[#262B38] text-sm"
                 >
                   <div className="min-w-0">
-                    <p className="font-medium text-white truncate">
+                    <p className="font-medium text-[#F8FAFC] truncate">
                       {language === 'ar' ? tx.service_name_ar : tx.service_name_fr}
                     </p>
-                    <p className="text-xs text-slate-400 truncate">
+                    <p className="text-xs text-[#64748B] truncate">
                       {barber?.full_name ?? 'Coiffeur'} •{' '}
                       {new Date(tx.created_at).toLocaleTimeString(
                         language === 'ar' ? 'ar-DZ' : 'fr-FR',
@@ -525,80 +547,83 @@ export const ManagerDashboardPage: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-2.5 shrink-0 ms-3">
                     <div className="text-end">
-                      <p className="font-bold text-amber-400">{formatDZD(tx.amount)}</p>
-                      <p className="text-[11px] text-emerald-400">
+                      <p className="font-bold text-[#F8FAFC]">{formatDZD(tx.amount)}</p>
+                      <p className="text-[11px] text-[#34D399]">
                         +{formatDZD(tx.salon_share)} {t('dashboard.salonShare').toLowerCase()}
                       </p>
                     </div>
                     <button
                       onClick={() => void handleDeleteTx(tx.id)}
-                      className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 transition cursor-pointer"
+                      className="lux-btn-danger p-1.5 cursor-pointer"
                       title={t('app.delete')}
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash weight="regular" className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
               );
             })}
             {filteredTx.length === 0 && (
-              <p className="text-sm text-slate-500 text-center py-8">{t('app.noData')}</p>
+              <p className="text-sm text-[#64748B] text-center py-8">{t('app.noData')}</p>
             )}
           </div>
         </div>
       </div>
 
-      {/* Suivi des acomptes pris (visible uniquement au Gérant) */}
-      <div className="rounded-2xl bg-slate-900/80 border border-slate-800 p-5">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-4">
-          <h3 className="font-semibold text-white flex items-center gap-2">
-            <MinusCircle className="w-4 h-4 text-rose-400" />
+      {/* Suivi compact des acomptes pris (visible uniquement au Gérant) */}
+      <div className="rounded-2xl bg-[#181B23] border border-[#262B38] overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-[#262B38] flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-semibold text-sm text-[#F8FAFC] flex items-center gap-2">
+            <MinusCircle weight="regular" className="w-4 h-4 text-[#FB7185]" />
             {t('advances.historyTitle')} ({t(`periods.${period}`)})
           </h3>
-          <span className="text-xs font-bold text-rose-400 bg-rose-500/10 border border-rose-500/20 px-3 py-1 rounded-full self-start sm:self-auto">
+          <span className="text-xs font-bold text-[#FB7185] bg-[#27131A] border border-[#5B1D2D] px-2.5 py-0.5 rounded-full lux-nums">
             -{formatDZD(filteredAdvances.reduce((s, a) => s + Number(a.amount), 0))}
           </span>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-          {filteredAdvances.map((adv) => {
-            const barber = profiles.find((p) => p.id === adv.barber_id);
-            return (
-              <div
-                key={adv.id}
-                className="flex items-center justify-between p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 text-sm"
-              >
-                <div className="min-w-0">
-                  <p className="font-semibold text-white truncate">
-                    {barber?.full_name ?? 'Coiffeur'}
-                  </p>
-                  <p className="text-xs text-slate-400 truncate">
-                    {barber?.station_name || '-'} •{' '}
-                    {new Date(adv.created_at).toLocaleString(
-                      language === 'ar' ? 'ar-DZ' : 'fr-FR',
-                      { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }
-                    )}
-                  </p>
+        {filteredAdvances.length > 0 ? (
+          <div className="divide-y divide-[#262B38] max-h-60 overflow-y-auto">
+            {filteredAdvances.map((adv) => {
+              const barber = profiles.find((p) => p.id === adv.barber_id);
+              return (
+                <div
+                  key={adv.id}
+                  className="flex items-center justify-between gap-3 px-5 py-2.5 text-xs sm:text-sm hover:bg-[#13161D] transition"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="font-medium text-[#F8FAFC] truncate">
+                      {barber?.full_name ?? 'Coiffeur'}
+                    </span>
+                    <span className="text-xs text-[#64748B] truncate hidden sm:inline">
+                      {barber?.station_name || '-'}
+                    </span>
+                    <span className="text-[11px] text-[#64748B] shrink-0 lux-nums">
+                      {new Date(adv.created_at).toLocaleString(
+                        language === 'ar' ? 'ar-DZ' : 'fr-FR',
+                        { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }
+                      )}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="font-bold text-[#FB7185] lux-nums">-{formatDZD(adv.amount)}</span>
+                    <button
+                      onClick={() => {
+                        if (window.confirm(t('advances.deleteConfirm'))) {
+                          void deleteAdvance(adv.id);
+                        }
+                      }}
+                      className="lux-btn-danger p-1.5 cursor-pointer"
+                      title={t('app.delete')}
+                    >
+                      <Trash weight="regular" className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0 ms-2">
-                  <span className="font-bold text-rose-400">-{formatDZD(adv.amount)}</span>
-                  <button
-                    onClick={() => {
-                      if (window.confirm(t('advances.deleteConfirm'))) {
-                        void deleteAdvance(adv.id);
-                      }
-                    }}
-                    className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 transition cursor-pointer"
-                    title={t('app.delete')}
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        {filteredAdvances.length === 0 && (
-          <p className="text-sm text-slate-500 text-center py-4">{t('app.noData')}</p>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="text-sm text-[#64748B] text-center py-5">{t('app.noData')}</p>
         )}
       </div>
     </div>
