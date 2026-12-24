@@ -116,7 +116,7 @@ export const BarberPosPage: React.FC = () => {
   return (
     <div className="space-y-4 lg:space-y-6 max-w-7xl 2xl:max-w-[1600px] mx-auto">
       {/* Compact Single-Line Header */}
-      <div className="premium-card flex items-center justify-between gap-3 border border-[#262B38] rounded-2xl px-4 py-3 sm:px-5 sm:py-4">
+      <div className="surface-card flex items-center justify-between gap-3 border border-[#262B38] rounded-2xl px-4 py-3 sm:px-5 sm:py-4">
         <div className="flex items-center gap-3 min-w-0">
           <BarberLogo size="sm" />
           <div className="min-w-0">
@@ -170,7 +170,7 @@ export const BarberPosPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
         {/* Left Area (8 cols on lg+): 2-Click Touch POS tiles */}
         <div className="lg:col-span-7 xl:col-span-8 space-y-4">
-          <div className="premium-card rounded-3xl border border-[#262B38] p-4 sm:p-6 lg:p-7">
+          <div className="surface-card rounded-3xl border border-[#262B38] p-4 sm:p-6 lg:p-7">
             <div className="flex items-center justify-between mb-5">
               <div>
                 <h3 className="font-bold text-base sm:text-lg lg:text-xl text-[#F8FAFC] flex items-center gap-2.5">

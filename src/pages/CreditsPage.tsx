@@ -140,19 +140,19 @@ export const CreditsPage: React.FC = () => {
 
       {/* 3 KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="premium-card rounded-2xl border border-[#262B38] p-5">
+        <div className="surface-card rounded-2xl border border-[#262B38] p-5">
           <p className="text-xs font-semibold text-[#64748B]">{t('credits.totalPending')}</p>
           <p className="text-2xl font-bold text-[#3B82F6] mt-2">
             {formatDZD(totals.pendingAmount)}
           </p>
         </div>
-        <div className="premium-card rounded-2xl border border-[#262B38] p-5">
+        <div className="surface-card rounded-2xl border border-[#262B38] p-5">
           <p className="text-xs font-semibold text-[#64748B]">{t('credits.totalPaid')}</p>
           <p className="text-2xl font-bold text-[#34D399] mt-2">
             {formatDZD(totals.paidAmount)}
           </p>
         </div>
-        <div className="premium-card rounded-2xl border border-[#262B38] p-5">
+        <div className="surface-card rounded-2xl border border-[#262B38] p-5">
           <p className="text-xs font-semibold text-[#64748B]">{t('credits.pendingCount')}</p>
           <p className="text-2xl font-bold text-[#F8FAFC] mt-2">{totals.pendingCount}</p>
         </div>

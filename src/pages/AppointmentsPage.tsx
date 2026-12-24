@@ -251,7 +251,7 @@ export const AppointmentsPage: React.FC = () => {
       )}
 
       {/* Single Architectural KPI Bar */}
-      <div className="premium-card lux-card rounded-2xl border border-[#262B38] grid grid-cols-3 divide-x divide-[#262B38]">
+      <div className="surface-card lux-card rounded-2xl border border-[#262B38] grid grid-cols-3 divide-x divide-[#262B38]">
         <div className="p-3.5 sm:px-5 sm:py-4">
           <p className="text-[11px] sm:text-xs font-semibold text-[#64748B] truncate">
             {t('appointments.kpiToday')}

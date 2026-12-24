@@ -94,7 +94,7 @@ export const LoginPage: React.FC = () => {
           </button>
         </div>
 
-        <div className="premium-card lux-card lux-page rounded-3xl border border-[#262B38] p-6 sm:p-8">
+        <div className="surface-card lux-card lux-page rounded-3xl border border-[#262B38] p-6 sm:p-8">
           <div className="flex flex-col items-center text-center mb-8">
             <BarberLogo size="lg" animated className="mb-4" />
             <h1 className="font-display lux-wordmark text-3xl font-extrabold text-[#F8FAFC] tracking-tight">

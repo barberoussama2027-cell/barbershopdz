@@ -286,7 +286,7 @@ export const ManagerDashboardPage: React.FC = () => {
 
         <div
           style={{ '--i': 1 } as React.CSSProperties}
-          className="xl:col-span-7 premium-card lux-card lux-stagger rounded-2xl border border-[#262B38] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#262B38]"
+          className="xl:col-span-7 surface-card lux-card lux-stagger rounded-2xl border border-[#262B38] grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#262B38]"
         >
           <div className="p-5 lg:p-6 flex flex-col justify-between">
             <div className="flex items-center justify-between text-[#64748B] text-xs font-semibold">

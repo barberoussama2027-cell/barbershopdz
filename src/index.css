@@ -1,13 +1,62 @@
 @import "tailwindcss";
 
-@layer base {
-  :root {
-    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    --font-serif: 'Playfair Display', Georgia, serif;
-    --font-arabic: 'Cairo', system-ui, -apple-system, sans-serif;
-    --ease-lux: cubic-bezier(0.22, 1, 0.36, 1);
-  }
+/* ==========================================================================
+   Jetons de design (Lot 0)
+   Source unique pour les couleurs, les arrondis, les ombres et les polices.
+   Tailwind génère aussi les utilitaires correspondants :
+   bg-surface, bg-surface-2, text-ink-2, border-line, rounded-card,
+   rounded-control, shadow-card, shadow-accent, font-serif, etc.
+   Les écrans migrent progressivement vers ces jetons au Lot 1.
+   ========================================================================== */
+@theme static {
+  /* Fonds */
+  --color-canvas: #100e0c;
+  --color-surface: #171411;
+  --color-surface-2: #1e1a16;
+  --color-surface-3: #26201a;
 
+  /* Bordures */
+  --color-line: #2a241e;
+  --color-line-strong: #3a322a;
+
+  /* Textes */
+  --color-ink: #f7f1e8;
+  --color-ink-2: #c9bdb0;
+  --color-ink-3: #9a8c7d;
+
+  /* Accent laiton */
+  --color-brass: #c8a15a;
+  --color-brass-hover: #d9b672;
+  --color-brass-press: #b08a47;
+  --color-brass-ink: #1a1408;
+
+  /* Couleurs sémantiques */
+  --color-success: #4cc38a;
+  --color-success-soft: #12251d;
+  --color-success-line: #1f4433;
+  --color-danger: #e5696b;
+  --color-danger-soft: #271417;
+  --color-danger-line: #5a2529;
+  --color-warning: #e0a458;
+  --color-info: #6fa8dc;
+
+  /* Arrondis */
+  --radius-control: 0.75rem;
+  --radius-card: 1.25rem;
+  --radius-modal: 1.75rem;
+
+  /* Ombres */
+  --shadow-card: inset 0 1px 0 0 rgba(255, 255, 255, 0.03), 0 8px 24px -12px rgba(0, 0, 0, 0.55);
+  --shadow-accent: 0 10px 28px -12px rgba(200, 161, 90, 0.45);
+
+  /* Polices et courbe d'animation (conservées jusqu'à la migration typographique) */
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Playfair Display', Georgia, serif;
+  --font-arabic: 'Cairo', system-ui, -apple-system, sans-serif;
+  --ease-lux: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
   html,
   body {
     overflow-x: hidden;
@@ -15,8 +64,8 @@
   }
 
   body {
-    background-color: #0F1117;
-    color: #F8FAFC;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
     color-scheme: dark;
     position: relative;
   }
@@ -32,18 +81,6 @@
 
   html[dir="rtl"] body {
     font-family: var(--font-arabic);
-  }
-}
-
-@keyframes luxAmbientDrift {
-  0% {
-    transform: translate3d(-2%, -1.5%, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(2.5%, 1%, 0) scale(1.04);
-  }
-  100% {
-    transform: translate3d(-1%, 2.5%, 0) scale(1.02);
   }
 }
 
@@ -103,20 +140,18 @@ html[dir="rtl"] .font-display {
   font-family: var(--font-arabic);
 }
 
-.premium-card {
-  background-color: #181B23;
+/* Fond des cartes qui ressortent du fond de page.
+   Couleur historique conservée jusqu'à la migration de palette (Lot 1). */
+.surface-card {
+  background-color: #181b23;
   box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.35);
-}
-
-.gold-gradient-text {
-  color: #F8FAFC;
 }
 
 .lux-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Keyframes — weighted, watchmaker easing */
+/* Animations d'entrée et de micro-interaction */
 @keyframes luxPageIn {
   from {
     opacity: 0;
@@ -207,17 +242,6 @@ html[dir="rtl"] .font-display {
   }
 }
 
-@keyframes luxStrokeDraw {
-  from {
-    stroke-dashoffset: 180;
-    opacity: 0.25;
-  }
-  to {
-    stroke-dashoffset: 0;
-    opacity: 1;
-  }
-}
-
 @keyframes luxWordmark {
   from {
     opacity: 0;
@@ -231,16 +255,7 @@ html[dir="rtl"] .font-display {
   }
 }
 
-@keyframes luxSheenSweep {
-  from {
-    transform: translateX(-120%) skewX(-18deg);
-  }
-  to {
-    transform: translateX(260%) skewX(-18deg);
-  }
-}
-
-/* Silk page & section entrance */
+/* Entrées de page et de section */
 .lux-page {
   animation: luxPageIn 340ms var(--ease-lux) both;
 }
@@ -252,12 +267,12 @@ html[dir="rtl"] .font-display {
 
 .lux-rule {
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(198, 179, 142, 0.35), transparent);
+  background: linear-gradient(90deg, transparent, rgba(200, 161, 90, 0.4), transparent);
   transform-origin: center;
   animation: luxRuleExpand 650ms var(--ease-lux) both;
 }
 
-/* Engraved seal logo (1: Gravure au stylet + 3: Reflet de boîtier brossé) */
+/* Reflet animé du sceau */
 @keyframes luxSealSheenOnce {
   from {
     transform: translateX(-140%) skewX(-22deg);
@@ -266,17 +281,6 @@ html[dir="rtl"] .font-display {
   to {
     transform: translateX(260%) skewX(-22deg);
     opacity: 0;
-  }
-}
-
-@keyframes luxSealStamp {
-  from {
-    opacity: 0;
-    transform: translateY(-2px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -310,71 +314,6 @@ html[dir="rtl"] .font-display {
   animation: luxSealSheenOnce 900ms var(--ease-lux) 740ms both;
 }
 
-.lux-seal-stroke {
-  stroke-dasharray: 180;
-  stroke-dashoffset: 0;
-  animation: luxStrokeDraw 900ms var(--ease-lux) both;
-}
-
-.lux-seal-stroke-delayed {
-  stroke-dasharray: 180;
-  stroke-dashoffset: 0;
-  animation: luxStrokeDraw 700ms var(--ease-lux) 180ms both;
-}
-
-.lux-seal-fill {
-  animation: luxSealStamp 650ms var(--ease-lux) 360ms both;
-}
-
-@keyframes shearSnipLeft {
-  0%, 72%, 100% { transform: rotate(0deg); }
-  78% { transform: rotate(-9deg); }
-  84% { transform: rotate(2deg); }
-  90% { transform: rotate(-6deg); }
-  96% { transform: rotate(0deg); }
-}
-
-@keyframes shearSnipRight {
-  0%, 72%, 100% { transform: rotate(0deg); }
-  78% { transform: rotate(9deg); }
-  84% { transform: rotate(-2deg); }
-  90% { transform: rotate(6deg); }
-  96% { transform: rotate(0deg); }
-}
-
-@keyframes shearSnipHoverLeft {
-  0% { transform: rotate(0deg); }
-  35% { transform: rotate(-11deg); }
-  70% { transform: rotate(2deg); }
-  100% { transform: rotate(0deg); }
-}
-
-@keyframes shearSnipHoverRight {
-  0% { transform: rotate(0deg); }
-  35% { transform: rotate(11deg); }
-  70% { transform: rotate(-2deg); }
-  100% { transform: rotate(0deg); }
-}
-
-.shear-blade-left,
-.shear-blade-right {
-  transform-origin: 32px 30px;
-  will-change: transform;
-}
-
-.shear-blade-left {
-  animation: shearSnipLeft 6.5s var(--ease-lux) infinite;
-}
-
-.shear-blade-right {
-  animation: shearSnipRight 6.5s var(--ease-lux) infinite;
-}
-
-.shear-pivot {
-  transform-origin: 32px 30px;
-  transition: transform 200ms var(--ease-lux);
-}
-
 @media (hover: hover) and (pointer: fine) {
   .lux-seal:hover {
     border-color: rgba(59, 130, 246, 0.75);
@@ -384,15 +323,6 @@ html[dir="rtl"] .font-display {
   }
   .lux-seal:hover::before {
     animation: luxSealSheenOnce 780ms var(--ease-lux) forwards;
-  }
-  .lux-seal:hover .shear-blade-left {
-    animation: shearSnipHoverLeft 480ms var(--ease-lux) forwards;
-  }
-  .lux-seal:hover .shear-blade-right {
-    animation: shearSnipHoverRight 480ms var(--ease-lux) forwards;
-  }
-  .lux-seal:hover .shear-pivot {
-    transform: scale(1.2);
   }
 }
 
@@ -406,7 +336,7 @@ html[dir="rtl"] .font-display {
   animation: luxWordmark 750ms var(--ease-lux) 180ms both;
 }
 
-/* Clean modern slate card */
+/* Carte interactive */
 .lux-card {
   position: relative;
   overflow: hidden;
@@ -428,11 +358,11 @@ html[dir="rtl"] .font-display {
   transition-duration: 90ms;
 }
 
-/* 1: Crisp electric blue CTA buttons */
+/* Bouton principal */
 .lux-btn {
   position: relative;
   overflow: hidden;
-  border-radius: 0.5rem !important;
+  border-radius: var(--radius-control);
   box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
   transition:
     background-color 160ms var(--ease-lux),
@@ -446,7 +376,7 @@ html[dir="rtl"] .font-display {
 }
 
 .lux-btn-secondary {
-  border-radius: 0.5rem !important;
+  border-radius: var(--radius-control);
   background-color: #1E222D;
   border: 1px solid #2D3343;
   color: #F8FAFC;
@@ -470,9 +400,9 @@ html[dir="rtl"] .font-display {
   transition-duration: 80ms;
 }
 
-/* Quiet destructive button — coral on hover/tap */
+/* Bouton destructif discret */
 .lux-btn-danger {
-  border-radius: 0.5rem !important;
+  border-radius: var(--radius-control);
   background-color: transparent;
   border: 1px solid #262B38;
   color: #94A3B8;
@@ -499,7 +429,7 @@ html[dir="rtl"] .font-display {
   transition-duration: 80ms;
 }
 
-/* 3: Slate segmented control */
+/* Contrôle segmenté */
 .lux-seg {
   background-color: #13161D;
   border: 1px solid #262B38;
@@ -537,7 +467,7 @@ html[dir="rtl"] .font-display {
   box-shadow: 0 1px 3px 0 rgba(37, 99, 235, 0.35);
 }
 
-/* Nav tactile press */
+/* Pression tactile de la navigation */
 .lux-nav-item {
   position: relative;
   transition:
@@ -550,7 +480,7 @@ html[dir="rtl"] .font-display {
   transform: scale(0.96);
 }
 
-/* Modals: native Bottom Sheet on phone, crisp zoom on tablet/desktop */
+/* Modales : feuille du bas sur mobile, zoom sur tablette et ordinateur */
 .lux-modal-backdrop {
   animation: luxFadeIn 200ms var(--ease-lux) both;
 }
@@ -565,7 +495,7 @@ html[dir="rtl"] .font-display {
   }
 }
 
-/* Signature toast & checkmark */
+/* Toast et coche de confirmation */
 .lux-toast {
   animation: luxToastIn 280ms var(--ease-lux) both;
 }
@@ -574,14 +504,14 @@ html[dir="rtl"] .font-display {
   animation: luxCheckPop 360ms var(--ease-lux) both;
 }
 
-/* Chart bar grow from baseline */
+/* Croissance des barres depuis la base */
 .lux-bar-grow {
   transform-origin: bottom center;
   animation: luxBarGrow 520ms var(--ease-lux) both;
   animation-delay: calc(var(--i, 0) * 24ms);
 }
 
-/* Respect user accessibility preference */
+/* Respect de la préférence de mouvement réduit */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -595,7 +525,7 @@ html[dir="rtl"] .font-display {
   }
 }
 
-/* Custom subtle scrollbars for Slate & Electric Blue theme */
+/* Barres de défilement discrètes */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

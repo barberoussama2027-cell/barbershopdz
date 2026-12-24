@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { SalonDataProvider } from './context/SalonDataContext';
@@ -18,28 +18,11 @@ const AppRouter: React.FC = () => {
   const { t } = useLanguage();
   const [managerTab, setManagerTab] = useState<ManagerTab>('dashboard');
 
-  // Desktop-only subtle cursor spotlight for .lux-card elements
-  useEffect(() => {
-    const canHover = window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
-    if (!canHover) return;
-
-    const handleMove = (e: MouseEvent) => {
-      const target = (e.target as HTMLElement | null)?.closest('.lux-card') as HTMLElement | null;
-      if (!target) return;
-      const rect = target.getBoundingClientRect();
-      target.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-      target.style.setProperty('--my', `${e.clientY - rect.top}px`);
-    };
-
-    document.addEventListener('mousemove', handleMove, { passive: true });
-    return () => document.removeEventListener('mousemove', handleMove);
-  }, []);
-
   if (loading) {
     return (
-      <div className="min-h-screen bg-transparent flex flex-col items-center justify-center gap-4 text-[#C6B38E] text-sm font-semibold">
+      <div className="min-h-screen bg-transparent flex flex-col items-center justify-center gap-4 text-brass text-sm font-semibold">
         <BarberLogo size="lg" animated />
-        <span className="lux-wordmark text-xs uppercase tracking-[0.2em] text-[#8F8E8A]">
+        <span className="lux-wordmark text-xs uppercase tracking-[0.2em] text-ink-3">
           {t('app.loading')}
         </span>
       </div>
