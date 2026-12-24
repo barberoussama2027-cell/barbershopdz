@@ -101,7 +101,7 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-transparent text-ink flex flex-col items-center justify-center p-4 sm:p-6">
+    <div className="login-shell relative min-h-screen overflow-x-hidden overflow-y-auto bg-transparent text-ink flex flex-col items-center px-4 py-5 sm:px-6 sm:py-6">
       {/* Fond atelier discret, cohérent avec l'application */}
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
         <div className="absolute -top-48 -end-32 w-[680px] h-[680px] rounded-full bg-brass/[0.07] blur-3xl" />
@@ -109,23 +109,23 @@ export const LoginPage: React.FC = () => {
         <div className="atelier-stripes absolute end-0 top-0 h-full w-[64px] opacity-[0.07]" />
       </div>
 
-      <div className="relative z-10 w-full max-w-md space-y-4">
+      <div className="relative z-10 my-auto w-full max-w-md space-y-3 sm:space-y-4">
         <div className="flex justify-end">
           <button
             type="button"
             onClick={toggleLanguage}
             aria-label={language === 'fr' ? 'Switch to Arabic' : 'Passer en français'}
-            className="lux-btn-secondary flex items-center gap-2 px-3.5 py-2 text-xs font-semibold cursor-pointer"
+            className="lux-btn-secondary flex min-h-11 items-center gap-2 px-4 py-2 text-xs font-semibold cursor-pointer"
           >
             <Translate weight="regular" className="w-4 h-4 text-brass" />
             <span>{language === 'fr' ? 'العربية' : 'Français'}</span>
           </button>
         </div>
 
-        <div className="surface-card lux-card lux-page rounded-modal border border-line p-6 sm:p-8">
-          <div className="flex flex-col items-center text-center mb-7">
-            <BarberLogo size="lg" animated className="mb-4" />
-            <h1 className="font-display lux-wordmark text-3xl font-extrabold text-ink tracking-tight">
+        <div className="surface-card lux-card lux-page rounded-modal border border-line p-5 sm:p-8">
+          <div className="flex flex-col items-center text-center mb-6 sm:mb-7">
+            <BarberLogo size="lg" animated className="mb-3 sm:mb-4" />
+            <h1 className="font-display lux-wordmark max-w-full break-words text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">
               {salonSettings.salon_name || 'Oussama Barber'}
             </h1>
             <div className="lux-rule w-20 my-2.5" />
@@ -171,7 +171,7 @@ export const LoginPage: React.FC = () => {
                         onClick={() => removeSavedAccount(acc.email)}
                         aria-label={`${t('auth.removeAccount')} : ${acc.email}`}
                         title={t('auth.removeAccount')}
-                        className="p-1.5 me-1 rounded-lg text-ink-3 hover:bg-surface hover:text-danger transition cursor-pointer"
+                        className="me-1 flex min-h-9 min-w-9 items-center justify-center rounded-lg text-ink-3 hover:bg-surface hover:text-danger transition cursor-pointer"
                       >
                         <X weight="bold" className="w-3 h-3" />
                       </button>
@@ -299,20 +299,20 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => signInDemo('demo-gerant-1')}
-                  className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-control bg-surface hover:bg-surface-2 border border-line-strong hover:border-brass/60 text-sm text-ink font-semibold transition cursor-pointer"
+                  className="flex flex-col items-start gap-1 px-4 py-2.5 rounded-control bg-surface hover:bg-surface-2 border border-line-strong hover:border-brass/60 text-sm text-ink font-semibold transition cursor-pointer sm:flex-row sm:items-center sm:justify-between"
                 >
                   <span className="flex items-center gap-2">
                     <UserCheck weight="fill" className="w-4 h-4 text-brass" />
                     {t('auth.demoGerant')}
                   </span>
-                  <span className="text-xs font-normal text-ink-3 truncate">
+                  <span className="max-w-full break-all text-xs font-normal text-ink-3 sm:truncate">
                     gerant@barbershop.dz
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => signInDemo('demo-coiffeur-1')}
-                  className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-control bg-surface hover:bg-surface-2 border border-line hover:border-brass/50 text-sm text-ink font-medium transition cursor-pointer"
+                  className="flex flex-col items-start gap-1 px-4 py-2.5 rounded-control bg-surface hover:bg-surface-2 border border-line hover:border-brass/50 text-sm text-ink font-medium transition cursor-pointer sm:flex-row sm:items-center sm:justify-between"
                 >
                   <span>{t('auth.demoCoiffeur1')}</span>
                   <span className="text-xs text-ink-3">55%</span>
@@ -320,7 +320,7 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => signInDemo('demo-coiffeur-2')}
-                  className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-control bg-surface hover:bg-surface-2 border border-line hover:border-brass/50 text-sm text-ink font-medium transition cursor-pointer"
+                  className="flex flex-col items-start gap-1 px-4 py-2.5 rounded-control bg-surface hover:bg-surface-2 border border-line hover:border-brass/50 text-sm text-ink font-medium transition cursor-pointer sm:flex-row sm:items-center sm:justify-between"
                 >
                   <span>{t('auth.demoCoiffeur2')}</span>
                   <span className="text-xs text-ink-3">50%</span>
