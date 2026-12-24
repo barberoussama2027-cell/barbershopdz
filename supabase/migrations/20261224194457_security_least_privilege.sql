@@ -46,7 +46,7 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
 
 -- PostgreSQL grants EXECUTE to PUBLIC by default. Remove that default for
 -- functions created by the migration role, then grant only what is needed.
-ALTER DEFAULT PRIVILEGES FOR ROLE postgres
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
   REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
   REVOKE EXECUTE ON FUNCTIONS FROM anon, authenticated;
