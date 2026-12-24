@@ -129,15 +129,15 @@ export const LoginPage: React.FC = () => {
               {salonSettings.salon_name || 'Oussama Barber'}
             </h1>
             <div className="lux-rule w-20 my-2.5" />
-            <p className="text-xs uppercase tracking-[0.2em] text-brass font-semibold">
+            <p className="text-sm text-brass font-semibold">
               {t('auth.loginTitle')}
             </p>
-            <p className="text-sm text-ink-3 mt-2">{t('auth.loginSubtitle')}</p>
+            <p className="text-sm text-ink-3 mt-1.5">{t('auth.loginSubtitle')}</p>
           </div>
 
           {savedAccounts.length > 0 && (
-            <div className="mb-5 p-3 rounded-control bg-surface border border-line space-y-2">
-              <p className="text-xs font-semibold text-ink-3">
+            <div className="mb-5 pb-4 border-b border-line space-y-2.5">
+              <p className="text-xs font-medium text-ink-3">
                 {t('auth.savedAccounts')}
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -254,20 +254,17 @@ export const LoginPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-3 rounded-control bg-surface border border-line hover:border-brass/50 transition">
-              <label className="flex items-center justify-between gap-3 cursor-pointer select-none">
-                <span className="flex items-center gap-2 text-xs font-semibold text-ink">
-                  <span aria-hidden="true" className="w-2 h-2 rounded-full bg-brass" />
-                  {t('auth.rememberMe')}
-                </span>
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  className="w-4 h-4 rounded accent-brass cursor-pointer shrink-0"
-                />
-              </label>
-            </div>
+            <label className="flex min-h-10 items-center justify-between gap-3 py-1 cursor-pointer select-none">
+              <span className="text-xs font-medium text-ink-2">
+                {t('auth.rememberMe')}
+              </span>
+              <input
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="w-4 h-4 rounded accent-brass cursor-pointer shrink-0"
+              />
+            </label>
 
             {errorKey && (
               <div

@@ -30,6 +30,22 @@ export const BarberPosPage: React.FC = () => {
   const isGerant = profile?.role === 'gerant';
   const activeServices = useMemo(() => services.filter((s) => s.is_active), [services]);
 
+  const topServiceIds = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const tx of transactions) {
+      if (tx.service_id) {
+        counts.set(tx.service_id, (counts.get(tx.service_id) ?? 0) + 1);
+      }
+    }
+    return new Set(
+      [...counts.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 2)
+        .filter(([, count]) => count > 0)
+        .map(([id]) => id)
+    );
+  }, [transactions]);
+
   // Isolation stricte : uniquement les transactions et acomptes de ce poste
   const myTransactions = useMemo(
     () => transactions.filter((tx) => tx.barber_id === profile?.id),
@@ -191,12 +207,15 @@ export const BarberPosPage: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-4">
               {activeServices.map((srv, idx) => {
                 const myShare = Math.round((srv.price * commissionRate) / 100);
+                const isFrequent = topServiceIds.has(srv.id);
                 return (
                   <button
                     key={srv.id}
                     onClick={() => setSelectedService(srv)}
                     style={{ '--i': idx } as React.CSSProperties}
-                    className="lux-card lux-card-tap lux-stagger group text-start p-5 sm:p-5.5 rounded-2xl bg-surface hover:bg-surface-2 border border-line cursor-pointer flex flex-col justify-between min-h-[128px] sm:min-h-[136px]"
+                    className={`lux-card lux-card-tap lux-stagger group text-start p-5 sm:p-5.5 rounded-2xl bg-surface hover:bg-surface-2 border cursor-pointer flex flex-col justify-between min-h-[128px] sm:min-h-[136px] ${
+                      isFrequent ? 'border-brass/45' : 'border-line'
+                    }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <span className="font-bold text-base sm:text-lg text-ink group-hover:text-brass transition line-clamp-2">
@@ -208,10 +227,10 @@ export const BarberPosPage: React.FC = () => {
                       </span>
                     </div>
                     <div className="flex items-baseline justify-between mt-4 pt-3 border-t border-line">
-                      <span className="text-xl sm:text-2xl font-extrabold text-ink">
+                      <span className="text-xl sm:text-2xl font-extrabold text-ink lux-nums">
                         {formatDZD(srv.price)}
                       </span>
-                      <span className="text-xs sm:text-sm font-bold text-success bg-success-soft px-2 py-0.5 rounded-md border border-success-line">
+                      <span className="text-xs font-semibold text-success/90 lux-nums">
                         +{formatDZD(myShare)}
                       </span>
                     </div>
