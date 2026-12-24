@@ -1,9 +1,12 @@
-import React, { useMemo, useState } from 'react';
-import { UserPlus, PencilSimple, Trash, X, Percent, CheckCircle, MinusCircle } from '@phosphor-icons/react';
+import React, { useCallback, useMemo, useState } from 'react';
+import { UserPlus, PencilSimple, Trash, X, Percent, MinusCircle } from '@phosphor-icons/react';
 import { useSalonData } from '../context/SalonDataContext';
 import { useLanguage } from '../context/LanguageContext';
 import type { AdvanceAmount, Profile } from '../types';
 import { getBarberPeriodEarnings } from '../lib/periods';
+import { Toast } from '../components/Toast';
+import { useConfirm } from '../components/ConfirmProvider';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 export const BarbersPage: React.FC = () => {
   const {
@@ -17,6 +20,7 @@ export const BarbersPage: React.FC = () => {
     deleteAdvance,
   } = useSalonData();
   const { language, t, formatDZD } = useLanguage();
+  const confirm = useConfirm();
 
   const barbers = useMemo(
     () =>
@@ -40,6 +44,11 @@ export const BarbersPage: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const closeModal = useCallback(() => {
+    if (!saving) setModalOpen(false);
+  }, [saving]);
+  useEscapeKey(modalOpen, closeModal);
 
   const openCreate = () => {
     const coiffeurCount = barbers.filter((b) => b.role === 'coiffeur').length;
@@ -120,7 +129,12 @@ export const BarbersPage: React.FC = () => {
   };
 
   const handleDelete = async (b: Profile) => {
-    if (!window.confirm(t('barbers.deleteConfirm'))) return;
+    const accepted = await confirm({
+      message: t('barbers.deleteConfirm'),
+      tone: 'danger',
+      confirmLabel: t('app.delete'),
+    });
+    if (!accepted) return;
     const res = await deleteBarber(b.id);
     if (!res.error) showToast(t('barbers.deletedSuccess'));
   };
@@ -129,7 +143,8 @@ export const BarbersPage: React.FC = () => {
     const confirmMsg = t('advances.confirmForBarber')
       .replace('{amount}', String(amount))
       .replace('{name}', barber.full_name);
-    if (!window.confirm(confirmMsg)) return;
+    const accepted = await confirm({ message: confirmMsg });
+    if (!accepted) return;
     const res = await recordAdvance(amount, barber.id);
     if (!res.error) {
       showToast(t('advances.addedToast').replace('{amount}', String(amount)));
@@ -137,7 +152,12 @@ export const BarbersPage: React.FC = () => {
   };
 
   const handleDeleteAdvance = async (id: string) => {
-    if (!window.confirm(t('advances.deleteConfirm'))) return;
+    const accepted = await confirm({
+      message: t('advances.deleteConfirm'),
+      tone: 'danger',
+      confirmLabel: t('app.delete'),
+    });
+    if (!accepted) return;
     await deleteAdvance(id);
   };
 
@@ -159,12 +179,7 @@ export const BarbersPage: React.FC = () => {
         </button>
       </div>
 
-      {toast && (
-        <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-success-soft border border-success-line text-success text-sm">
-          <CheckCircle weight="fill" className="w-4 h-4" />
-          <span>{toast}</span>
-        </div>
-      )}
+      <Toast message={toast} />
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {barbers.map((b) => {
@@ -185,12 +200,12 @@ export const BarbersPage: React.FC = () => {
                   <div className="flex items-center gap-2 flex-wrap">
                     <h3 className="font-bold text-lg text-ink truncate">{b.full_name}</h3>
                     {b.role === 'gerant' && (
-                      <span className="text-[10px] uppercase tracking-wider bg-surface text-brass px-1.5 py-0.5 rounded-md font-bold">
+                      <span className="text-xs uppercase tracking-wider bg-surface text-brass px-1.5 py-0.5 rounded-md font-bold">
                         {t('roles.gerant')}
                       </span>
                     )}
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                      className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
                         b.is_active
                           ? 'bg-success-soft text-success'
                           : 'bg-danger-soft text-danger'
@@ -214,53 +229,53 @@ export const BarbersPage: React.FC = () => {
               {/* Gains Périodiques : Jour (01h-01h), Semaine, Mois */}
               <div className="grid grid-cols-3 gap-2 pt-2 border-t border-line text-center">
                 <div className="p-2 rounded-xl bg-surface border border-success-line">
-                  <p className="text-[10px] text-ink-3 font-medium">{t('periods.day')}</p>
+                  <p className="text-xs text-ink-3 font-medium">{t('periods.day')}</p>
                   <p className="text-xs sm:text-sm font-bold text-success mt-0.5">
                     {formatDZD(pStats.day.barberShare)}
                   </p>
-                  <p className="text-[9px] text-ink-3">
+                  <p className="text-xs text-ink-3 leading-snug">
                     CA: {formatDZD(pStats.day.revenue)}
                   </p>
                   {pStats.day.advances > 0 && (
-                    <p className="text-[9px] text-danger font-semibold">
+                    <p className="text-xs text-danger font-semibold">
                       -{formatDZD(pStats.day.advances)}
                     </p>
                   )}
-                  <p className="text-[9px] text-ink-3">
+                  <p className="text-xs text-ink-3 leading-snug">
                     {pStats.day.cuts} {t('barbers.cutsCount').toLowerCase()}
                   </p>
                 </div>
                 <div className="p-2 rounded-xl bg-surface border border-line-strong">
-                  <p className="text-[10px] text-ink-3 font-medium">{t('periods.week')}</p>
+                  <p className="text-xs text-ink-3 font-medium">{t('periods.week')}</p>
                   <p className="text-xs sm:text-sm font-bold text-brass mt-0.5">
                     {formatDZD(pStats.week.barberShare)}
                   </p>
-                  <p className="text-[9px] text-ink-3">
+                  <p className="text-xs text-ink-3 leading-snug">
                     CA: {formatDZD(pStats.week.revenue)}
                   </p>
                   {pStats.week.advances > 0 && (
-                    <p className="text-[9px] text-danger font-semibold">
+                    <p className="text-xs text-danger font-semibold">
                       -{formatDZD(pStats.week.advances)}
                     </p>
                   )}
-                  <p className="text-[9px] text-ink-3">
+                  <p className="text-xs text-ink-3 leading-snug">
                     {pStats.week.cuts} {t('barbers.cutsCount').toLowerCase()}
                   </p>
                 </div>
                 <div className="p-2 rounded-xl bg-surface border border-info/30">
-                  <p className="text-[10px] text-ink-3 font-medium">{t('periods.month')}</p>
+                  <p className="text-xs text-ink-3 font-medium">{t('periods.month')}</p>
                   <p className="text-xs sm:text-sm font-bold text-info mt-0.5">
                     {formatDZD(pStats.month.barberShare)}
                   </p>
-                  <p className="text-[9px] text-ink-3">
+                  <p className="text-xs text-ink-3 leading-snug">
                     CA: {formatDZD(pStats.month.revenue)}
                   </p>
                   {pStats.month.advances > 0 && (
-                    <p className="text-[9px] text-danger font-semibold">
+                    <p className="text-xs text-danger font-semibold">
                       -{formatDZD(pStats.month.advances)}
                     </p>
                   )}
-                  <p className="text-[9px] text-ink-3">
+                  <p className="text-xs text-ink-3 leading-snug">
                     {pStats.month.cuts} {t('barbers.cutsCount').toLowerCase()}
                   </p>
                 </div>
@@ -269,7 +284,7 @@ export const BarbersPage: React.FC = () => {
               {/* Boutons Acomptes Fixes (-100, -200, -500 DA) — Coiffeurs uniquement */}
               {b.role !== 'gerant' && (
                 <div className="flex items-center justify-between gap-2 pt-1">
-                  <span className="text-[11px] text-ink-3 flex items-center gap-1">
+                  <span className="text-xs text-ink-3 flex items-center gap-1">
                     <MinusCircle weight="regular" className="w-3.5 h-3.5 text-danger" />
                     {t('advances.shortLabel')}:
                   </span>
@@ -279,7 +294,8 @@ export const BarbersPage: React.FC = () => {
                         key={amt}
                         type="button"
                         onClick={() => void handleQuickAdvance(b, amt)}
-                        className="lux-seg-item px-2.5 py-1 text-[11px] font-bold hover:text-danger cursor-pointer lux-nums"
+                        aria-label={`${t('advances.shortLabel')} -${amt} DZD — ${b.full_name}`}
+                        className="lux-seg-item px-2.5 py-1 text-xs font-bold hover:text-danger cursor-pointer lux-nums"
                       >
                         -{amt}
                       </button>
@@ -311,6 +327,7 @@ export const BarbersPage: React.FC = () => {
                       onClick={() => void handleDelete(b)}
                       className="lux-btn-danger p-1.5 cursor-pointer"
                       title={t('app.delete')}
+                      aria-label={`${t('app.delete')} — ${b.full_name}`}
                     >
                       <Trash weight="regular" className="w-4 h-4" />
                     </button>
@@ -360,6 +377,7 @@ export const BarbersPage: React.FC = () => {
                     onClick={() => void handleDeleteAdvance(adv.id)}
                     className="lux-btn-danger p-1.5 cursor-pointer"
                     title={t('app.delete')}
+                    aria-label={`${t('app.delete')} ${t('advances.shortLabel').toLowerCase()} -${formatDZD(adv.amount)}`}
                   >
                     <Trash weight="regular" className="w-3.5 h-3.5" />
                   </button>
@@ -375,14 +393,25 @@ export const BarbersPage: React.FC = () => {
 
       {/* Modal Création / Édition */}
       {modalOpen && (
-        <div className="lux-modal-backdrop fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-4">
-          <div className="lux-modal-panel w-full max-w-md max-h-[90vh] overflow-y-auto rounded-modal bg-surface-2 border border-line p-6 shadow-xl">
-            <div className="flex items-center justify-between mb-5">
-              <h3 className="font-bold text-lg text-ink">
+        <div
+          className="lux-modal-backdrop fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-4"
+          onClick={closeModal}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="barber-modal-title"
+            className="lux-modal-panel w-full max-w-md max-h-[90vh] overflow-y-auto rounded-t-modal sm:rounded-modal bg-surface-2 border border-line p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 mb-5">
+              <h3 id="barber-modal-title" className="font-bold text-lg text-ink">
                 {editing ? t('barbers.editBarber') : t('barbers.addBarber')}
               </h3>
               <button
-                onClick={() => setModalOpen(false)}
+                type="button"
+                onClick={closeModal}
+                aria-label={t('app.close')}
                 className="p-1.5 rounded-lg text-ink-3 hover:text-ink hover:bg-surface cursor-pointer"
               >
                 <X weight="bold" className="w-5 h-5" />
@@ -391,66 +420,74 @@ export const BarbersPage: React.FC = () => {
 
             <form onSubmit={(e) => void handleSave(e)} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-ink-2 mb-1">
+                <label htmlFor="barber-fullname" className="block text-xs font-semibold text-ink-2 mb-1">
                   {t('barbers.fullName')}
                 </label>
                 <input
+                  id="barber-fullname"
                   type="text"
                   required
+                  autoComplete="name"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
+                  className="w-full bg-surface border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-ink-2 mb-1">
+                <label htmlFor="barber-station" className="block text-xs font-semibold text-ink-2 mb-1">
                   {t('barbers.stationName')}
                 </label>
                 <input
+                  id="barber-station"
                   type="text"
                   value={stationName}
                   onChange={(e) => setStationName(e.target.value)}
-                  className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
+                  className="w-full bg-surface border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink outline-none"
                 />
               </div>
 
               {!editing && (
                 <>
                   <div>
-                    <label className="block text-xs font-semibold text-ink-2 mb-1">
+                    <label htmlFor="barber-email" className="block text-xs font-semibold text-ink-2 mb-1">
                       {t('barbers.email')}
                     </label>
                     <input
+                      id="barber-email"
                       type="email"
                       required
+                      autoComplete="off"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
+                      className="w-full bg-surface border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink outline-none"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-ink-2 mb-1">
+                    <label htmlFor="barber-password" className="block text-xs font-semibold text-ink-2 mb-1">
                       {t('barbers.password')}
                     </label>
                     <input
+                      id="barber-password"
                       type="password"
                       required
                       minLength={6}
+                      autoComplete="new-password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder={t('barbers.passwordHint')}
-                      className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
+                      className="w-full bg-surface border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink placeholder:text-ink-3 outline-none"
                     />
                   </div>
                 </>
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-ink-2 mb-1">
+                <label htmlFor="barber-rate" className="block text-xs font-semibold text-ink-2 mb-1">
                   {t('barbers.commissionRate')}
                 </label>
                 <input
+                  id="barber-rate"
                   type="number"
                   min={0}
                   max={100}
@@ -458,7 +495,7 @@ export const BarbersPage: React.FC = () => {
                   required
                   value={commissionRate}
                   onChange={(e) => setCommissionRate(e.target.value)}
-                  className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
+                  className="w-full bg-surface border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink outline-none"
                 />
               </div>
 
@@ -475,7 +512,10 @@ export const BarbersPage: React.FC = () => {
               )}
 
               {errorMsg && (
-                <div className="rounded-xl bg-danger-soft border border-danger-line px-3 py-2 text-xs text-danger">
+                <div
+                  role="alert"
+                  className="rounded-control bg-danger-soft border border-danger-line px-3 py-2 text-xs text-danger"
+                >
                   {errorMsg}
                 </div>
               )}
@@ -483,15 +523,16 @@ export const BarbersPage: React.FC = () => {
               <div className="flex gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="lux-btn-secondary flex-1 py-2.5 text-sm font-semibold cursor-pointer"
+                  onClick={closeModal}
+                  disabled={saving}
+                  className="lux-btn-secondary flex-1 py-2.5 text-sm font-semibold cursor-pointer disabled:opacity-60"
                 >
                   {t('app.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="lux-btn flex-1 py-2.5 bg-brass hover:bg-brass-hover text-brass-ink text-sm font-bold cursor-pointer disabled:opacity-60"
+                  className="lux-btn flex-1 py-2.5 bg-brass hover:bg-brass-hover text-brass-ink text-sm font-bold cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {t('app.save')}
                 </button>

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   Plus,
   Trash,
@@ -14,6 +14,8 @@ import { useSalonData } from '../context/SalonDataContext';
 import { useLanguage } from '../context/LanguageContext';
 import type { Credit } from '../types';
 import { getLocalDateString } from '../lib/periods';
+import { useConfirm } from '../components/ConfirmProvider';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 type CreditStatusFilter = 'all' | 'pending' | 'paid';
 
@@ -21,6 +23,7 @@ export const CreditsPage: React.FC = () => {
   const { credits, creditsLocalFallback, saveCredit, toggleCreditPaid, deleteCredit } =
     useSalonData();
   const { language, t, formatDZD } = useLanguage();
+  const confirm = useConfirm();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [dateFilter, setDateFilter] = useState('');
@@ -34,6 +37,11 @@ export const CreditsPage: React.FC = () => {
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const closeModal = useCallback(() => {
+    if (!saving) setModalOpen(false);
+  }, [saving]);
+  useEscapeKey(modalOpen, closeModal);
 
   const totals = useMemo(() => {
     const pendingList = credits.filter((c) => !c.is_paid);
@@ -108,7 +116,12 @@ export const CreditsPage: React.FC = () => {
   };
 
   const handleDelete = async (credit: Credit) => {
-    if (!window.confirm(t('credits.deleteConfirm'))) return;
+    const accepted = await confirm({
+      message: `${t('credits.deleteConfirm')} (${credit.client_name})`,
+      tone: 'danger',
+      confirmLabel: t('app.delete'),
+    });
+    if (!accepted) return;
     await deleteCredit(credit.id);
   };
 
@@ -168,7 +181,8 @@ export const CreditsPage: React.FC = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t('credits.searchByName')}
-              className="w-full bg-surface border border-line focus:border-brass rounded-xl ps-10 pe-3.5 py-2.5 text-sm text-ink outline-none"
+              aria-label={t('credits.searchByName')}
+              className="w-full bg-surface border border-line focus:border-brass rounded-control ps-10 pe-3.5 py-2.5 text-base sm:text-sm text-ink placeholder:text-ink-3 outline-none"
             />
           </div>
           <div className="flex items-center gap-2">
@@ -176,13 +190,16 @@ export const CreditsPage: React.FC = () => {
               type="date"
               value={dateFilter}
               onChange={(e) => setDateFilter(e.target.value)}
-              className="bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
+              aria-label={t('app.date')}
+              className="bg-surface border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink outline-none"
             />
             {dateFilter && (
               <button
+                type="button"
                 onClick={() => setDateFilter('')}
-                className="px-2.5 py-2 rounded-xl bg-surface hover:bg-line-strong text-xs text-ink-2 cursor-pointer"
+                className="p-2.5 rounded-control bg-surface hover:bg-line-strong text-ink-2 cursor-pointer"
                 title={t('app.close')}
+                aria-label={t('app.close')}
               >
                 <X weight="bold" className="w-4 h-4" />
               </button>
@@ -194,7 +211,9 @@ export const CreditsPage: React.FC = () => {
           {(['all', 'pending', 'paid'] as CreditStatusFilter[]).map((st) => (
             <button
               key={st}
+              type="button"
               onClick={() => setStatusFilter(st)}
+              aria-pressed={statusFilter === st}
               className={`lux-seg-item px-3 py-1.5 text-xs font-semibold cursor-pointer ${
                 statusFilter === st ? 'lux-seg-item-active' : ''
               }`}
@@ -231,7 +250,7 @@ export const CreditsPage: React.FC = () => {
                       {credit.client_name}
                     </p>
                     <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold ${
                         credit.is_paid
                           ? 'bg-success-soft text-success'
                           : 'bg-surface text-brass'
@@ -286,6 +305,7 @@ export const CreditsPage: React.FC = () => {
                   onClick={() => openEdit(credit)}
                   className="lux-btn-secondary p-2 cursor-pointer"
                   title={t('app.edit')}
+                  aria-label={`${t('app.edit')} — ${credit.client_name}`}
                 >
                   <PencilSimple weight="regular" className="w-4 h-4" />
                 </button>
@@ -294,6 +314,7 @@ export const CreditsPage: React.FC = () => {
                   onClick={() => void handleDelete(credit)}
                   className="lux-btn-danger p-2 cursor-pointer"
                   title={t('app.delete')}
+                  aria-label={`${t('app.delete')} — ${credit.client_name}`}
                 >
                   <Trash weight="regular" className="w-4 h-4" />
                 </button>
@@ -308,14 +329,25 @@ export const CreditsPage: React.FC = () => {
 
       {/* Modal Add / Edit */}
       {modalOpen && (
-        <div className="lux-modal-backdrop fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-4">
-          <div className="lux-modal-panel w-full max-w-md max-h-[90vh] overflow-y-auto rounded-modal bg-surface-2 border border-line p-6 shadow-xl">
-            <div className="flex items-center justify-between mb-5">
-              <h3 className="font-bold text-lg text-ink">
+        <div
+          className="lux-modal-backdrop fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-4"
+          onClick={closeModal}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="credit-modal-title"
+            className="lux-modal-panel w-full max-w-md max-h-[90vh] overflow-y-auto rounded-t-modal sm:rounded-modal bg-surface-2 border border-line p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 mb-5">
+              <h3 id="credit-modal-title" className="font-bold text-lg text-ink">
                 {editing ? t('credits.editCredit') : t('credits.addCredit')}
               </h3>
               <button
-                onClick={() => setModalOpen(false)}
+                type="button"
+                onClick={closeModal}
+                aria-label={t('app.close')}
                 className="p-1.5 rounded-lg text-ink-3 hover:text-ink hover:bg-surface cursor-pointer"
               >
                 <X weight="bold" className="w-5 h-5" />
@@ -324,63 +356,70 @@ export const CreditsPage: React.FC = () => {
 
             <form onSubmit={(e) => void handleSave(e)} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-ink-2 mb-1">
+                <label htmlFor="credit-client" className="block text-xs font-semibold text-ink-2 mb-1">
                   {t('credits.clientName')}
                 </label>
                 <input
+                  id="credit-client"
                   type="text"
                   required
                   value={clientName}
                   onChange={(e) => setClientName(e.target.value)}
                   placeholder={t('credits.clientNamePlaceholder')}
-                  className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
+                  className="w-full bg-surface border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink placeholder:text-ink-3 outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-ink-2 mb-1">
+                  <label htmlFor="credit-amount" className="block text-xs font-semibold text-ink-2 mb-1">
                     {t('credits.amount')}
                   </label>
                   <input
+                    id="credit-amount"
                     type="number"
                     min={0}
                     step="50"
                     required
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
-                    className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
+                    className="w-full bg-surface border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-ink-2 mb-1">
+                  <label htmlFor="credit-date" className="block text-xs font-semibold text-ink-2 mb-1">
                     {t('app.date')}
                   </label>
                   <input
+                    id="credit-date"
                     type="date"
                     required
                     value={creditDate}
                     onChange={(e) => setCreditDate(e.target.value)}
-                    className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
+                    className="w-full bg-surface border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-ink-2 mb-1">
+                <label htmlFor="credit-notes" className="block text-xs font-semibold text-ink-2 mb-1">
                   {t('expenses.notes')}
                 </label>
                 <input
+                  id="credit-notes"
                   type="text"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder={t('credits.notesPlaceholder')}
-                  className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
+                  className="w-full bg-surface border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink placeholder:text-ink-3 outline-none"
                 />
               </div>
 
               {errorMsg && (
-                <div className="rounded-xl bg-danger-soft border border-danger-line px-3 py-2 text-xs text-danger">
+                <div
+                  role="alert"
+                  className="rounded-control bg-danger-soft border border-danger-line px-3 py-2 text-xs text-danger"
+                >
                   {errorMsg}
                 </div>
               )}
@@ -388,15 +427,16 @@ export const CreditsPage: React.FC = () => {
               <div className="flex gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="lux-btn-secondary flex-1 py-2.5 text-sm font-semibold cursor-pointer"
+                  onClick={closeModal}
+                  disabled={saving}
+                  className="lux-btn-secondary flex-1 py-2.5 text-sm font-semibold cursor-pointer disabled:opacity-60"
                 >
                   {t('app.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="lux-btn flex-1 py-2.5 bg-brass hover:bg-brass-hover text-brass-ink text-sm font-bold cursor-pointer disabled:opacity-60"
+                  className="lux-btn flex-1 py-2.5 bg-brass hover:bg-brass-hover text-brass-ink text-sm font-bold cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {t('app.save')}
                 </button>

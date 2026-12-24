@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   CalendarBlank,
   Plus,
@@ -16,6 +16,8 @@ import { useSalonData } from '../context/SalonDataContext';
 import { useLanguage } from '../context/LanguageContext';
 import type { Appointment, AppointmentStatus } from '../types';
 import { getLocalDateString } from '../lib/periods';
+import { useConfirm } from '../components/ConfirmProvider';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 type FilterMode = 'upcoming' | 'today' | 'completed' | 'cancelled' | 'all';
 
@@ -36,6 +38,7 @@ export const AppointmentsPage: React.FC = () => {
     deleteAppointment,
   } = useSalonData();
   const { language, t } = useLanguage();
+  const confirm = useConfirm();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filter, setFilter] = useState<FilterMode>('upcoming');
@@ -54,6 +57,11 @@ export const AppointmentsPage: React.FC = () => {
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const closeModal = useCallback(() => {
+    if (!saving) setModalOpen(false);
+  }, [saving]);
+  useEscapeKey(modalOpen, closeModal);
 
   const todayStr = getLocalDateString();
 
@@ -198,7 +206,12 @@ export const AppointmentsPage: React.FC = () => {
   };
 
   const handleDelete = async (apt: Appointment) => {
-    if (!window.confirm(t('appointments.deleteConfirm'))) return;
+    const accepted = await confirm({
+      message: `${t('appointments.deleteConfirm')} (${apt.client_first_name} ${apt.client_last_name})`,
+      tone: 'danger',
+      confirmLabel: t('app.delete'),
+    });
+    if (!accepted) return;
     await deleteAppointment(apt.id);
   };
 
@@ -253,7 +266,7 @@ export const AppointmentsPage: React.FC = () => {
       {/* Single Architectural KPI Bar */}
       <div className="surface-card lux-card rounded-2xl border border-line grid grid-cols-3 divide-x divide-line">
         <div className="p-3.5 sm:px-5 sm:py-4">
-          <p className="text-[11px] sm:text-xs font-semibold text-ink-3 truncate">
+          <p className="text-xs font-semibold text-ink-3 truncate">
             {t('appointments.kpiToday')}
           </p>
           <p className="text-xl sm:text-2xl font-bold text-brass mt-1 lux-nums">
@@ -261,7 +274,7 @@ export const AppointmentsPage: React.FC = () => {
           </p>
         </div>
         <div className="p-3.5 sm:px-5 sm:py-4">
-          <p className="text-[11px] sm:text-xs font-semibold text-ink-3 truncate">
+          <p className="text-xs font-semibold text-ink-3 truncate">
             {t('appointments.kpiUpcoming')}
           </p>
           <p className="text-xl sm:text-2xl font-bold text-ink mt-1 lux-nums">
@@ -269,7 +282,7 @@ export const AppointmentsPage: React.FC = () => {
           </p>
         </div>
         <div className="p-3.5 sm:px-5 sm:py-4">
-          <p className="text-[11px] sm:text-xs font-semibold text-ink-3 truncate">
+          <p className="text-xs font-semibold text-ink-3 truncate">
             {t('appointments.kpiReminders')}
           </p>
           <p className="text-xl sm:text-2xl font-bold text-success mt-1 lux-nums">
@@ -287,7 +300,8 @@ export const AppointmentsPage: React.FC = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t('appointments.searchPlaceholder')}
-            className="w-full bg-surface border border-line focus:border-brass rounded-xl ps-10 pe-3.5 py-2.5 text-sm text-ink outline-none"
+            aria-label={t('app.search')}
+            className="w-full bg-surface border border-line focus:border-brass rounded-control ps-10 pe-3.5 py-2.5 text-base sm:text-sm text-ink placeholder:text-ink-3 outline-none"
           />
         </div>
 
@@ -295,7 +309,9 @@ export const AppointmentsPage: React.FC = () => {
           {(['upcoming', 'today', 'completed', 'cancelled', 'all'] as FilterMode[]).map((f) => (
             <button
               key={f}
+              type="button"
               onClick={() => setFilter(f)}
+              aria-pressed={filter === f}
               className={`lux-seg-item px-3 py-1.5 text-xs font-semibold cursor-pointer ${
                 filter === f ? 'lux-seg-item-active' : ''
               }`}
@@ -315,7 +331,7 @@ export const AppointmentsPage: React.FC = () => {
                 {group.label}
               </span>
               <span className="h-px flex-1 bg-line" />
-              <span className="text-[11px] text-ink-3 lux-nums">{group.items.length}</span>
+              <span className="text-xs text-ink-3 lux-nums">{group.items.length}</span>
             </div>
 
             <div className="rounded-2xl bg-surface-2 border border-line overflow-hidden divide-y divide-line">
@@ -340,8 +356,8 @@ export const AppointmentsPage: React.FC = () => {
                           {timeLabel}
                         </p>
                         {apt.reminder_minutes > 0 && (
-                          <p className="inline-flex items-center gap-1 text-[10px] text-info mt-1">
-                            <Bell weight="regular" className="w-2.5 h-2.5" />
+                          <p className="inline-flex items-center gap-1 text-xs text-info mt-1">
+                            <Bell weight="regular" className="w-3 h-3" />
                             {apt.reminder_minutes >= 60
                               ? `${apt.reminder_minutes / 60}h`
                               : `${apt.reminder_minutes}m`}
@@ -355,7 +371,7 @@ export const AppointmentsPage: React.FC = () => {
                             {apt.client_first_name} {apt.client_last_name}
                           </p>
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${statusBadge(
+                            className={`px-2 py-0.5 rounded-full text-xs font-semibold ${statusBadge(
                               apt.status
                             )}`}
                           >
@@ -387,6 +403,7 @@ export const AppointmentsPage: React.FC = () => {
                             onClick={() => void updateAppointmentStatus(apt.id, 'completed')}
                             className="p-2 rounded-lg bg-success-soft hover:bg-success-line border border-success-line text-success transition cursor-pointer"
                             title={t('appointments.markDone')}
+                            aria-label={`${t('appointments.markDone')} — ${apt.client_first_name} ${apt.client_last_name}`}
                           >
                             <CheckCircle weight="fill" className="w-4 h-4" />
                           </button>
@@ -394,6 +411,7 @@ export const AppointmentsPage: React.FC = () => {
                             onClick={() => void updateAppointmentStatus(apt.id, 'cancelled')}
                             className="lux-btn-secondary p-2 text-brass cursor-pointer"
                             title={t('appointments.markCancelled')}
+                            aria-label={`${t('appointments.markCancelled')} — ${apt.client_first_name} ${apt.client_last_name}`}
                           >
                             <XCircle weight="regular" className="w-4 h-4" />
                           </button>
@@ -404,6 +422,7 @@ export const AppointmentsPage: React.FC = () => {
                         onClick={() => openEdit(apt)}
                         className="lux-btn-secondary p-2 cursor-pointer"
                         title={t('app.edit')}
+                        aria-label={`${t('app.edit')} — ${apt.client_first_name} ${apt.client_last_name}`}
                       >
                         <PencilSimple weight="regular" className="w-4 h-4" />
                       </button>
@@ -412,6 +431,7 @@ export const AppointmentsPage: React.FC = () => {
                         onClick={() => void handleDelete(apt)}
                         className="lux-btn-danger p-2 cursor-pointer"
                         title={t('app.delete')}
+                        aria-label={`${t('app.delete')} — ${apt.client_first_name} ${apt.client_last_name}`}
                       >
                         <Trash weight="regular" className="w-4 h-4" />
                       </button>
@@ -433,14 +453,25 @@ export const AppointmentsPage: React.FC = () => {
 
       {/* Modal Add / Edit */}
       {modalOpen && (
-        <div className="lux-modal-backdrop fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-4">
-          <div className="lux-modal-panel w-full max-w-md max-h-[90vh] overflow-y-auto rounded-modal bg-surface-2 border border-line p-6 shadow-xl">
-            <div className="flex items-center justify-between mb-5">
-              <h3 className="font-bold text-lg text-ink">
+        <div
+          className="lux-modal-backdrop fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-4"
+          onClick={closeModal}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="appointment-modal-title"
+            className="lux-modal-panel w-full max-w-md max-h-[90vh] overflow-y-auto rounded-t-modal sm:rounded-modal bg-surface-2 border border-line p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 mb-5">
+              <h3 id="appointment-modal-title" className="font-bold text-lg text-ink">
                 {editing ? t('appointments.editAppointment') : t('appointments.addAppointment')}
               </h3>
               <button
-                onClick={() => setModalOpen(false)}
+                type="button"
+                onClick={closeModal}
+                aria-label={t('app.close')}
                 className="p-1.5 rounded-lg text-ink-3 hover:text-ink hover:bg-surface cursor-pointer"
               >
                 <X weight="bold" className="w-5 h-5" />
@@ -450,82 +481,91 @@ export const AppointmentsPage: React.FC = () => {
             <form onSubmit={(e) => void handleSave(e)} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-ink-2 mb-1">
+                  <label htmlFor="appt-firstname" className="block text-xs font-semibold text-ink-2 mb-1">
                     {t('appointments.firstName')}
                   </label>
                   <input
+                    id="appt-firstname"
                     type="text"
                     required
+                    autoComplete="off"
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
                     placeholder="Samir"
-                    className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
+                    className="w-full bg-surface border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink placeholder:text-ink-3 outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-ink-2 mb-1">
+                  <label htmlFor="appt-lastname" className="block text-xs font-semibold text-ink-2 mb-1">
                     {t('appointments.lastName')}
                   </label>
                   <input
+                    id="appt-lastname"
                     type="text"
                     required
+                    autoComplete="off"
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
                     placeholder="Boudjemaa"
-                    className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
+                    className="w-full bg-surface border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink placeholder:text-ink-3 outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-ink-2 mb-1">
+                <label htmlFor="appt-phone" className="block text-xs font-semibold text-ink-2 mb-1">
                   {t('appointments.phone')}
                 </label>
                 <input
+                  id="appt-phone"
                   type="tel"
                   required
+                  autoComplete="off"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="0551 23 45 67"
-                  className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
+                  className="w-full bg-surface border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink placeholder:text-ink-3 outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-ink-2 mb-1">
+                  <label htmlFor="appt-date" className="block text-xs font-semibold text-ink-2 mb-1">
                     {t('app.date')}
                   </label>
                   <input
+                    id="appt-date"
                     type="date"
                     required
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
+                    className="w-full bg-surface border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-ink-2 mb-1">
+                  <label htmlFor="appt-time" className="block text-xs font-semibold text-ink-2 mb-1">
                     {t('appointments.time')}
                   </label>
                   <input
+                    id="appt-time"
                     type="time"
                     required
                     value={time}
                     onChange={(e) => setTime(e.target.value)}
-                    className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
+                    className="w-full bg-surface border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-ink-2 mb-1">
+                <label htmlFor="appt-reminder" className="block text-xs font-semibold text-ink-2 mb-1">
                   {t('appointments.reminderLabel')}
                 </label>
                 <select
+                  id="appt-reminder"
                   value={reminderMinutes}
                   onChange={(e) => setReminderMinutes(e.target.value)}
-                  className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
+                  className="w-full bg-surface border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink outline-none"
                 >
                   <option value="15">{t('appointments.reminders.m15')}</option>
                   <option value="30">{t('appointments.reminders.m30')}</option>
@@ -537,20 +577,24 @@ export const AppointmentsPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-ink-2 mb-1">
+                <label htmlFor="appt-notes" className="block text-xs font-semibold text-ink-2 mb-1">
                   {t('expenses.notes')}
                 </label>
                 <input
+                  id="appt-notes"
                   type="text"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder={t('appointments.notesPlaceholder')}
-                  className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
+                  className="w-full bg-surface border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink placeholder:text-ink-3 outline-none"
                 />
               </div>
 
               {errorMsg && (
-                <div className="rounded-xl bg-danger-soft border border-danger-line px-3 py-2 text-xs text-danger">
+                <div
+                  role="alert"
+                  className="rounded-control bg-danger-soft border border-danger-line px-3 py-2 text-xs text-danger"
+                >
                   {errorMsg}
                 </div>
               )}
@@ -558,15 +602,16 @@ export const AppointmentsPage: React.FC = () => {
               <div className="flex gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="lux-btn-secondary flex-1 py-2.5 text-sm font-semibold cursor-pointer"
+                  onClick={closeModal}
+                  disabled={saving}
+                  className="lux-btn-secondary flex-1 py-2.5 text-sm font-semibold cursor-pointer disabled:opacity-60"
                 >
                   {t('app.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="lux-btn flex-1 py-2.5 bg-brass hover:bg-brass-hover text-brass-ink text-sm font-bold cursor-pointer disabled:opacity-60"
+                  className="lux-btn flex-1 py-2.5 bg-brass hover:bg-brass-hover text-brass-ink text-sm font-bold cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {t('app.save')}
                 </button>

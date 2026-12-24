@@ -1,9 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Plus, Trash, X, Receipt } from '@phosphor-icons/react';
 import { useSalonData } from '../context/SalonDataContext';
 import { useLanguage } from '../context/LanguageContext';
-import type { ExpenseCategory, ExpenseType } from '../types';
+import type { Expense, ExpenseCategory, ExpenseType } from '../types';
 import { getLocalDateString } from '../lib/periods';
+import { useConfirm } from '../components/ConfirmProvider';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 const CATEGORIES: ExpenseCategory[] = [
   'loyer',
@@ -18,6 +20,7 @@ const CATEGORIES: ExpenseCategory[] = [
 export const ExpensesPage: React.FC = () => {
   const { expenses, addExpense, deleteExpense } = useSalonData();
   const { t, formatDZD } = useLanguage();
+  const confirm = useConfirm();
 
   const [modalOpen, setModalOpen] = useState(false);
   const [title, setTitle] = useState('');
@@ -27,6 +30,11 @@ export const ExpensesPage: React.FC = () => {
   const [expenseDate, setExpenseDate] = useState(() => getLocalDateString());
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
+
+  const closeModal = useCallback(() => {
+    if (!saving) setModalOpen(false);
+  }, [saving]);
+  useEscapeKey(modalOpen, closeModal);
 
   const totals = useMemo(() => {
     const fixed = expenses
@@ -59,6 +67,16 @@ export const ExpensesPage: React.FC = () => {
       setNotes('');
       setModalOpen(false);
     }
+  };
+
+  const handleDelete = async (expense: Expense) => {
+    const accepted = await confirm({
+      message: `${t('expenses.deleteConfirm')} (${expense.title})`,
+      tone: 'danger',
+      confirmLabel: t('app.delete'),
+    });
+    if (!accepted) return;
+    await deleteExpense(expense.id);
   };
 
   return (
@@ -130,9 +148,10 @@ export const ExpensesPage: React.FC = () => {
                   -{formatDZD(exp.amount)}
                 </span>
                 <button
-                  onClick={() => void deleteExpense(exp.id)}
+                  onClick={() => void handleDelete(exp)}
                   className="lux-btn-danger p-2 cursor-pointer"
                   title={t('app.delete')}
+                  aria-label={`${t('app.delete')} — ${exp.title}`}
                 >
                   <Trash weight="regular" className="w-4 h-4" />
                 </button>
@@ -146,12 +165,25 @@ export const ExpensesPage: React.FC = () => {
       </div>
 
       {modalOpen && (
-        <div className="lux-modal-backdrop fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-4">
-          <div className="lux-modal-panel w-full max-w-md max-h-[90vh] overflow-y-auto rounded-modal bg-surface-2 border border-line p-6 shadow-xl">
-            <div className="flex items-center justify-between mb-5">
-              <h3 className="font-bold text-lg text-ink">{t('expenses.addExpense')}</h3>
+        <div
+          className="lux-modal-backdrop fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-4"
+          onClick={closeModal}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="expense-modal-title"
+            className="lux-modal-panel w-full max-w-md max-h-[90vh] overflow-y-auto rounded-t-modal sm:rounded-modal bg-surface-2 border border-line p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 mb-5">
+              <h3 id="expense-modal-title" className="font-bold text-lg text-ink">
+                {t('expenses.addExpense')}
+              </h3>
               <button
-                onClick={() => setModalOpen(false)}
+                type="button"
+                onClick={closeModal}
+                aria-label={t('app.close')}
                 className="p-1.5 rounded-lg text-ink-3 hover:text-ink hover:bg-surface cursor-pointer"
               >
                 <X weight="bold" className="w-5 h-5" />
@@ -160,28 +192,30 @@ export const ExpensesPage: React.FC = () => {
 
             <form onSubmit={(e) => void handleAdd(e)} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-ink-2 mb-1">
+                <label htmlFor="expense-title" className="block text-xs font-semibold text-ink-2 mb-1">
                   {t('expenses.expenseTitle')}
                 </label>
                 <input
+                  id="expense-title"
                   type="text"
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder={t('expenses.expenseTitlePlaceholder')}
-                  className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
+                  className="w-full bg-surface border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink placeholder:text-ink-3 outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-ink-2 mb-1">
+                  <label htmlFor="expense-category" className="block text-xs font-semibold text-ink-2 mb-1">
                     {t('expenses.category')}
                   </label>
                   <select
+                    id="expense-category"
                     value={category}
                     onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
-                    className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3 py-2.5 text-sm text-ink outline-none"
+                    className="w-full bg-surface border border-line focus:border-brass rounded-control px-3 py-2.5 text-base sm:text-sm text-ink outline-none"
                   >
                     {CATEGORIES.map((c) => (
                       <option key={c} value={c}>
@@ -191,13 +225,14 @@ export const ExpensesPage: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-ink-2 mb-1">
+                  <label htmlFor="expense-type" className="block text-xs font-semibold text-ink-2 mb-1">
                     {t('expenses.type')}
                   </label>
                   <select
+                    id="expense-type"
                     value={expenseType}
                     onChange={(e) => setExpenseType(e.target.value as ExpenseType)}
-                    className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3 py-2.5 text-sm text-ink outline-none"
+                    className="w-full bg-surface border border-line focus:border-brass rounded-control px-3 py-2.5 text-base sm:text-sm text-ink outline-none"
                   >
                     <option value="variable">{t('expenses.variable')}</option>
                     <option value="fixe">{t('expenses.fixed')}</option>
@@ -207,56 +242,60 @@ export const ExpensesPage: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-ink-2 mb-1">
+                  <label htmlFor="expense-amount" className="block text-xs font-semibold text-ink-2 mb-1">
                     {t('expenses.amount')}
                   </label>
                   <input
+                    id="expense-amount"
                     type="number"
                     min={0}
                     required
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
-                    className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
+                    className="w-full bg-surface border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-ink-2 mb-1">
+                  <label htmlFor="expense-date" className="block text-xs font-semibold text-ink-2 mb-1">
                     {t('app.date')}
                   </label>
                   <input
+                    id="expense-date"
                     type="date"
                     required
                     value={expenseDate}
                     onChange={(e) => setExpenseDate(e.target.value)}
-                    className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
+                    className="w-full bg-surface border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-ink-2 mb-1">
+                <label htmlFor="expense-notes" className="block text-xs font-semibold text-ink-2 mb-1">
                   {t('expenses.notes')}
                 </label>
                 <input
+                  id="expense-notes"
                   type="text"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
+                  className="w-full bg-surface border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink outline-none"
                 />
               </div>
 
               <div className="flex gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="lux-btn-secondary flex-1 py-2.5 text-sm font-semibold cursor-pointer"
+                  onClick={closeModal}
+                  disabled={saving}
+                  className="lux-btn-secondary flex-1 py-2.5 text-sm font-semibold cursor-pointer disabled:opacity-60"
                 >
                   {t('app.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="lux-btn flex-1 py-2.5 bg-brass hover:bg-brass-hover text-brass-ink text-sm font-bold cursor-pointer disabled:opacity-60"
+                  className="lux-btn flex-1 py-2.5 bg-brass hover:bg-brass-hover text-brass-ink text-sm font-bold cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {t('app.save')}
                 </button>

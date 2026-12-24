@@ -26,6 +26,8 @@
     "password": "كلمة المرور",
     "signIn": "دخول",
     "signingIn": "جاري تسجيل الدخول...",
+    "showPassword": "إظهار كلمة المرور",
+    "hidePassword": "إخفاء كلمة المرور",
     "signOut": "تسجيل الخروج",
     "invalidCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة",
     "inactiveAccount": "هذا الحساب معطل. يرجى الاتصال بالمسير.",
@@ -117,6 +119,7 @@
     "variable": "تكلفة متغيرة",
     "totalFixed": "مجموع التكاليف الثابتة",
     "totalVariable": "مجموع التكاليف المتغيرة",
+    "deleteConfirm": "هل تريد حذف هذا المصروف نهائياً؟",
     "categories": {
       "loyer": "الكراء",
       "electricite": "الكهرباء والماء",
@@ -140,7 +143,9 @@
     "serviceNameAr": "الاسم (بالعربية)",
     "price": "السعر (دج)",
     "duration": "المدة (دقيقة)",
-    "serviceSaved": "تم حفظ الخدمة"
+    "serviceSaved": "تم حفظ الخدمة",
+    "deleteServiceConfirm": "هل تريد حذف هذه الخدمة من القائمة نهائياً؟",
+    "serviceDeleted": "تم حذف الخدمة"
   },
   "pos": {
     "welcome": "مرحباً",

@@ -23,7 +23,7 @@ export const RevenueProfitChart: React.FC<{ data: ChartPoint[] }> = ({ data }) =
   const maxVal = Math.max(1000, ...data.map((d) => Math.max(d.revenue, Math.abs(d.netProfit))));
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" role="img" aria-label={t('dashboard.revenueChartTitle')}>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs text-ink-3">
         <div className="flex items-center gap-4">
           <span className="flex items-center gap-1.5">
@@ -95,7 +95,7 @@ export const RevenueProfitChart: React.FC<{ data: ChartPoint[] }> = ({ data }) =
                     title={`${point.label} - ${formatDZD(point.netProfit)}`}
                   />
                 </div>
-                <span className="mt-2 text-[10px] sm:text-xs text-ink-3 truncate max-w-full">
+                <span className="mt-2 text-xs text-ink-3 truncate max-w-full">
                   {point.label}
                 </span>
               </div>
@@ -126,9 +126,11 @@ export const TrafficBarChart: React.FC<{ data: TrafficPoint[]; accent?: 'amber' 
   }
 
   const maxCount = Math.max(1, ...data.map((d) => d.count));
+  const chartLabel =
+    accent === 'amber' ? t('dashboard.dailyTrafficTitle') : t('dashboard.trafficChartTitle');
 
   return (
-    <div className="overflow-x-auto pb-1 -mx-1 px-1">
+    <div className="overflow-x-auto pb-1 -mx-1 px-1" role="img" aria-label={chartLabel}>
       <div
         className={`h-44 sm:h-48 lg:h-56 flex items-end gap-1.5 sm:gap-2 pt-4 border-b border-line pb-2 ${
           data.length > 8 ? 'min-w-[430px] sm:min-w-0' : ''
@@ -139,7 +141,7 @@ export const TrafficBarChart: React.FC<{ data: TrafficPoint[]; accent?: 'amber' 
           return (
             <div key={d.label} className="flex-1 flex flex-col items-center h-full justify-end group">
               <span
-                className={`text-[10px] mb-1 transition ${
+                className={`text-xs mb-1 transition ${
                   d.count > 0
                     ? 'text-ink-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100'
                     : 'text-ink-3 opacity-0 group-hover:opacity-100'
@@ -161,7 +163,7 @@ export const TrafficBarChart: React.FC<{ data: TrafficPoint[]; accent?: 'amber' 
                 }`}
                 title={`${d.label}: ${d.count}`}
               />
-              <span className="mt-2 text-[10px] text-ink-3 truncate max-w-full">{d.label}</span>
+              <span className="mt-2 text-xs text-ink-3 truncate max-w-full">{d.label}</span>
             </div>
           );
         })}

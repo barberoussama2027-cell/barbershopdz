@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { SalonDataProvider } from './context/SalonDataContext';
+import { ConfirmProvider } from './components/ConfirmProvider';
 import { Layout, type ManagerTab } from './components/Layout';
 import { BarberLogo } from './components/BarberLogo';
 import { LoginPage } from './pages/LoginPage';
@@ -63,7 +64,9 @@ export function App() {
     <LanguageProvider>
       <AuthProvider>
         <SalonDataProvider>
-          <AppRouter />
+          <ConfirmProvider>
+            <AppRouter />
+          </ConfirmProvider>
         </SalonDataProvider>
       </AuthProvider>
     </LanguageProvider>

@@ -1,22 +1,31 @@
-import React, { useMemo, useState } from 'react';
-import { Scissors, CheckCircle, ShieldCheck, Clock, Percent, X, MinusCircle } from '@phosphor-icons/react';
+import React, { useCallback, useMemo, useState } from 'react';
+import { Scissors, ShieldCheck, Clock, Percent, X, MinusCircle } from '@phosphor-icons/react';
 import { useAuth } from '../context/AuthContext';
 import { useSalonData } from '../context/SalonDataContext';
 import { useLanguage } from '../context/LanguageContext';
 import type { AdvanceAmount, Service } from '../types';
 import { LuxNumber } from '../components/LuxNumber';
+import { Toast } from '../components/Toast';
+import { useConfirm } from '../components/ConfirmProvider';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { getBarberPeriodEarnings } from '../lib/periods';
 
 export const BarberPosPage: React.FC = () => {
   const { profile } = useAuth();
   const { services, transactions, advances, recordTransaction, recordAdvance } = useSalonData();
   const { language, t, formatDZD } = useLanguage();
+  const confirm = useConfirm();
 
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [advancing, setAdvancing] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [earningsPeriod, setEarningsPeriod] = useState<'day' | 'week' | 'month'>('day');
+
+  const closeConfirmModal = useCallback(() => {
+    if (!submitting) setSelectedService(null);
+  }, [submitting]);
+  useEscapeKey(selectedService !== null, closeConfirmModal);
 
   const isGerant = profile?.role === 'gerant';
   const activeServices = useMemo(() => services.filter((s) => s.is_active), [services]);
@@ -75,7 +84,8 @@ export const BarberPosPage: React.FC = () => {
   const handleAdvance = async (amount: AdvanceAmount) => {
     if (advancing) return;
     const confirmMsg = t('advances.confirmTake').replace('{amount}', String(amount));
-    if (!window.confirm(confirmMsg)) return;
+    const accepted = await confirm({ message: confirmMsg });
+    if (!accepted) return;
     setAdvancing(true);
     const res = await recordAdvance(amount);
     setAdvancing(false);
@@ -122,7 +132,7 @@ export const BarberPosPage: React.FC = () => {
             <h2 className="font-display text-lg sm:text-xl lg:text-2xl font-bold text-ink truncate">
               {t('pos.welcome')}, {profile?.full_name}
             </h2>
-            <p className="text-[11px] sm:text-xs text-ink-3 truncate">
+            <p className="text-xs text-ink-3 truncate">
               {profile?.station_name || 'Poste de travail'} • {t('pos.stationReady')}
             </p>
           </div>
@@ -141,7 +151,7 @@ export const BarberPosPage: React.FC = () => {
       {/* Mobile & Tablet Portrait: Always-Visible Daily Earnings Strip */}
       <div className="lg:hidden rounded-2xl bg-surface border border-brass/35 px-4 py-3 flex items-center justify-between gap-3">
         <div>
-          <p className="text-[11px] text-brass font-medium">{t('pos.todayEarnings')}</p>
+          <p className="text-xs text-brass font-medium">{t('pos.todayEarnings')}</p>
           <p className="text-xl font-extrabold text-ink">
             <LuxNumber value={personalStats.todayEarnings} format={formatDZD} />
           </p>
@@ -151,19 +161,14 @@ export const BarberPosPage: React.FC = () => {
             {personalStats.todayCuts} {t('pos.todayCuts').toLowerCase()}
           </p>
           {personalStats.todayAdvances > 0 && (
-            <p className="text-[11px] text-danger font-semibold lux-nums">
+            <p className="text-xs text-danger font-semibold lux-nums">
               -{formatDZD(personalStats.todayAdvances)} {t('advances.shortLabel')}
             </p>
           )}
         </div>
       </div>
 
-      {toast && (
-        <div className="lux-toast flex items-center gap-2.5 px-4 py-3.5 rounded-2xl bg-success-soft border border-success-line text-ink font-semibold text-sm">
-          <CheckCircle weight="fill" className="lux-check-pop w-5 h-5 text-success shrink-0" />
-          <span>{toast}</span>
-        </div>
-      )}
+      <Toast message={toast} />
 
       {/* Main Grid: Ergonomically Split on Tablet Landscape & Laptop */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
@@ -197,7 +202,7 @@ export const BarberPosPage: React.FC = () => {
                       <span className="font-bold text-base sm:text-lg text-ink group-hover:text-brass transition line-clamp-2">
                         {language === 'ar' ? srv.name_ar : srv.name_fr}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-[11px] text-ink-3 bg-surface-2 px-2.5 py-1 rounded-lg shrink-0 border border-line">
+                      <span className="inline-flex items-center gap-1 text-xs text-ink-3 bg-surface-2 px-2.5 py-1 rounded-lg shrink-0 border border-line">
                         <Clock weight="regular" className="w-3 h-3 text-ink-3" />
                         {srv.duration_min}m
                       </span>
@@ -232,6 +237,7 @@ export const BarberPosPage: React.FC = () => {
                 <button
                   key={tab.id}
                   type="button"
+                  aria-pressed={earningsPeriod === tab.id}
                   onClick={() => setEarningsPeriod(tab.id)}
                   className={`lux-seg-item py-1.5 text-xs font-semibold cursor-pointer ${
                     earningsPeriod === tab.id ? 'lux-seg-item-active' : ''
@@ -244,7 +250,7 @@ export const BarberPosPage: React.FC = () => {
 
             <div className="flex items-end justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[11px] uppercase tracking-wider text-brass font-semibold">
+                <p className="text-xs uppercase tracking-wider text-brass font-semibold">
                   {earningsPeriod === 'day'
                     ? t('pos.todayEarnings')
                     : earningsPeriod === 'week'
@@ -260,7 +266,7 @@ export const BarberPosPage: React.FC = () => {
                   {activeEarnings.cuts} {activeEarnings.cutsLabel.toLowerCase()}
                 </p>
                 {activeEarnings.advances > 0 && (
-                  <p className="text-[11px] text-danger font-semibold mt-0.5 lux-nums">
+                  <p className="text-xs text-danger font-semibold mt-0.5 lux-nums">
                     -{formatDZD(activeEarnings.advances)} {t('advances.shortLabel')}
                   </p>
                 )}
@@ -269,19 +275,19 @@ export const BarberPosPage: React.FC = () => {
 
             <div className="grid grid-cols-3 gap-2 pt-3 border-t border-line text-center">
               <div>
-                <p className="text-[10px] text-ink-3">{t('periods.day')}</p>
+                <p className="text-xs text-ink-3">{t('periods.day')}</p>
                 <p className="text-xs font-bold text-ink mt-0.5 lux-nums truncate">
                   {formatDZD(personalStats.todayEarnings)}
                 </p>
               </div>
               <div>
-                <p className="text-[10px] text-ink-3">{t('periods.week')}</p>
+                <p className="text-xs text-ink-3">{t('periods.week')}</p>
                 <p className="text-xs font-bold text-brass mt-0.5 lux-nums truncate">
                   {formatDZD(personalStats.weekEarnings)}
                 </p>
               </div>
               <div>
-                <p className="text-[10px] text-ink-3">{t('periods.month')}</p>
+                <p className="text-xs text-ink-3">{t('periods.month')}</p>
                 <p className="text-xs font-bold text-info mt-0.5 lux-nums truncate">
                   {formatDZD(personalStats.monthEarnings)}
                 </p>
@@ -297,7 +303,7 @@ export const BarberPosPage: React.FC = () => {
                   <MinusCircle weight="regular" className="w-4 h-4 text-danger" />
                   {t('advances.takeTitle')}
                 </h3>
-                <span className="text-[10px] text-ink-3">{t('advances.deductNotice')}</span>
+                <span className="text-xs text-ink-3 text-end">{t('advances.deductNotice')}</span>
               </div>
               <div className="lux-seg grid grid-cols-3 gap-1.5">
                 {([100, 200, 500] as AdvanceAmount[]).map((amt) => (
@@ -317,7 +323,7 @@ export const BarberPosPage: React.FC = () => {
                   {myAdvances.slice(0, 5).map((adv) => (
                     <div
                       key={adv.id}
-                      className="flex items-center justify-between text-[11px] text-ink-3"
+                      className="flex items-center justify-between text-xs text-ink-3"
                     >
                       <span>
                         {new Date(adv.created_at).toLocaleString(
@@ -337,12 +343,12 @@ export const BarberPosPage: React.FC = () => {
           <div className="rounded-3xl bg-surface-2 border border-line p-5 space-y-3.5">
             <div className="flex items-center justify-between">
               <h3 className="font-semibold text-ink text-sm sm:text-base">{t('pos.myHistory')}</h3>
-              <span className="text-[11px] text-ink-2 bg-surface px-2.5 py-0.5 rounded-full">
+              <span className="text-xs font-semibold text-ink-2 bg-surface px-2.5 py-0.5 rounded-full lux-nums">
                 {myTransactions.length}
               </span>
             </div>
 
-            <div className="inline-flex items-center gap-1.5 text-[11px] text-brass bg-surface px-3 py-1.5 rounded-xl border border-line-strong w-full">
+            <div className="inline-flex items-center gap-1.5 text-xs text-brass bg-surface px-3 py-1.5 rounded-xl border border-line-strong w-full">
               <ShieldCheck weight="fill" className="w-3.5 h-3.5 shrink-0 text-brass" />
               <span className="truncate">
                 {isGerant ? t('dashboard.onlyGerantCanDelete') : t('pos.lockedNotice')}
@@ -359,7 +365,7 @@ export const BarberPosPage: React.FC = () => {
                     <p className="font-medium text-ink truncate text-xs sm:text-sm">
                       {language === 'ar' ? tx.service_name_ar : tx.service_name_fr}
                     </p>
-                    <p className="text-[11px] text-ink-3">
+                    <p className="text-xs text-ink-3">
                       {new Date(tx.created_at).toLocaleString(language === 'ar' ? 'ar-DZ' : 'fr-FR', {
                         day: '2-digit',
                         month: '2-digit',
@@ -372,7 +378,7 @@ export const BarberPosPage: React.FC = () => {
                     <p className="font-bold text-success text-xs sm:text-sm">
                       +{formatDZD(tx.barber_share)}
                     </p>
-                    <p className="text-[10px] text-ink-3">{formatDZD(tx.amount)}</p>
+                    <p className="text-xs text-ink-3">{formatDZD(tx.amount)}</p>
                   </div>
                 </div>
               ))}
@@ -386,12 +392,25 @@ export const BarberPosPage: React.FC = () => {
 
       {/* Step 2 Confirmation Modal */}
       {selectedService && (
-        <div className="lux-modal-backdrop fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-4">
-          <div className="lux-modal-panel w-full max-w-md max-h-[90vh] overflow-y-auto rounded-modal bg-surface-2 border border-line p-6 shadow-xl space-y-5">
-            <div className="flex items-center justify-between">
-              <h3 className="font-bold text-lg text-ink">{t('pos.confirmTitle')}</h3>
+        <div
+          className="lux-modal-backdrop fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-4"
+          onClick={closeConfirmModal}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pos-confirm-title"
+            className="lux-modal-panel w-full max-w-md max-h-[90vh] overflow-y-auto rounded-t-modal sm:rounded-modal bg-surface-2 border border-line p-6 shadow-xl space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <h3 id="pos-confirm-title" className="font-bold text-lg text-ink">
+                {t('pos.confirmTitle')}
+              </h3>
               <button
-                onClick={() => setSelectedService(null)}
+                type="button"
+                onClick={closeConfirmModal}
+                aria-label={t('app.close')}
                 className="p-1.5 rounded-lg text-ink-3 hover:text-ink hover:bg-surface cursor-pointer"
               >
                 <X weight="bold" className="w-5 h-5" />
@@ -402,15 +421,15 @@ export const BarberPosPage: React.FC = () => {
               <p className="font-bold text-xl text-brass">
                 {language === 'ar' ? selectedService.name_ar : selectedService.name_fr}
               </p>
-              <div className="flex justify-between text-sm">
+              <div className="flex justify-between gap-3 text-sm">
                 <span className="text-ink-3">{t('pos.totalAmount')}</span>
-                <span className="font-bold text-ink">{formatDZD(selectedService.price)}</span>
+                <span className="font-bold text-ink lux-nums">{formatDZD(selectedService.price)}</span>
               </div>
-              <div className="flex justify-between text-sm">
+              <div className="flex justify-between gap-3 text-sm">
                 <span className="text-ink-3">
                   {t('pos.yourCommission')} ({commissionRate}%)
                 </span>
-                <span className="font-bold text-success">
+                <span className="font-bold text-success lux-nums">
                   +{formatDZD(Math.round((selectedService.price * commissionRate) / 100))}
                 </span>
               </div>
@@ -419,8 +438,9 @@ export const BarberPosPage: React.FC = () => {
             <div className="flex gap-3">
               <button
                 type="button"
-                onClick={() => setSelectedService(null)}
-                className="lux-btn-secondary flex-1 py-3.5 text-sm font-semibold cursor-pointer"
+                onClick={closeConfirmModal}
+                disabled={submitting}
+                className="lux-btn-secondary flex-1 py-3.5 text-sm font-semibold cursor-pointer disabled:opacity-60"
               >
                 {t('app.cancel')}
               </button>
@@ -428,7 +448,7 @@ export const BarberPosPage: React.FC = () => {
                 type="button"
                 disabled={submitting}
                 onClick={() => void handleConfirm()}
-                className="lux-btn flex-2 py-3.5 px-6 rounded-xl bg-brass hover:bg-brass-hover text-brass-ink font-extrabold text-sm cursor-pointer disabled:opacity-60"
+                className="lux-btn flex-[2] py-3.5 px-6 bg-brass hover:bg-brass-hover text-brass-ink font-extrabold text-sm cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {t('pos.confirmButton')}
               </button>

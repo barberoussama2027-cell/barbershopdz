@@ -1,5 +1,15 @@
-import React, { useState } from 'react';
-import { Lock, EnvelopeSimple, Translate, Key, UserCheck, X } from '@phosphor-icons/react';
+import React, { useRef, useState } from 'react';
+import {
+  Lock,
+  EnvelopeSimple,
+  Translate,
+  Key,
+  UserCheck,
+  X,
+  Eye,
+  EyeSlash,
+  Warning,
+} from '@phosphor-icons/react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useSalonData } from '../context/SalonDataContext';
@@ -19,6 +29,8 @@ export const LoginPage: React.FC = () => {
   const { language, toggleLanguage, t } = useLanguage();
   const { salonSettings } = useSalonData();
 
+  const passwordRef = useRef<HTMLInputElement>(null);
+
   const [rememberMe, setRememberMe] = useState(() => {
     return localStorage.getItem(REMEMBER_ME_KEY) !== 'false';
   });
@@ -28,6 +40,7 @@ export const LoginPage: React.FC = () => {
   });
 
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -40,8 +53,14 @@ export const LoginPage: React.FC = () => {
     }
   });
 
-  const removeSavedAccount = (accEmail: string, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const selectSavedAccount = (accEmail: string) => {
+    setEmail(accEmail);
+    setErrorKey(null);
+    setPassword('');
+    passwordRef.current?.focus();
+  };
+
+  const removeSavedAccount = (accEmail: string) => {
     const updated = savedAccounts.filter(
       (a) => a.email.toLowerCase() !== accEmail.toLowerCase()
     );
@@ -82,11 +101,20 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-transparent text-ink flex flex-col items-center justify-center p-4">
-      <div className="w-full max-w-md space-y-5">
+    <div className="relative min-h-screen overflow-hidden bg-transparent text-ink flex flex-col items-center justify-center p-4 sm:p-6">
+      {/* Fond atelier discret, cohérent avec l'application */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+        <div className="absolute -top-48 -end-32 w-[680px] h-[680px] rounded-full bg-brass/[0.07] blur-3xl" />
+        <div className="absolute -bottom-56 -start-32 w-[560px] h-[560px] rounded-full bg-danger/[0.05] blur-3xl" />
+        <div className="atelier-stripes absolute end-0 top-0 h-full w-[64px] opacity-[0.07]" />
+      </div>
+
+      <div className="relative z-10 w-full max-w-md space-y-4">
         <div className="flex justify-end">
           <button
+            type="button"
             onClick={toggleLanguage}
+            aria-label={language === 'fr' ? 'Switch to Arabic' : 'Passer en français'}
             className="lux-btn-secondary flex items-center gap-2 px-3.5 py-2 text-xs font-semibold cursor-pointer"
           >
             <Translate weight="regular" className="w-4 h-4 text-brass" />
@@ -94,8 +122,8 @@ export const LoginPage: React.FC = () => {
           </button>
         </div>
 
-        <div className="surface-card lux-card lux-page rounded-3xl border border-line p-6 sm:p-8">
-          <div className="flex flex-col items-center text-center mb-8">
+        <div className="surface-card lux-card lux-page rounded-modal border border-line p-6 sm:p-8">
+          <div className="flex flex-col items-center text-center mb-7">
             <BarberLogo size="lg" animated className="mb-4" />
             <h1 className="font-display lux-wordmark text-3xl font-extrabold text-ink tracking-tight">
               {salonSettings.salon_name || 'Oussama Barber'}
@@ -108,97 +136,154 @@ export const LoginPage: React.FC = () => {
           </div>
 
           {savedAccounts.length > 0 && (
-            <div className="mb-5 p-3 rounded-2xl bg-surface border border-line space-y-2">
-              <p className="text-[11px] font-semibold text-ink-3">
+            <div className="mb-5 p-3 rounded-control bg-surface border border-line space-y-2">
+              <p className="text-xs font-semibold text-ink-3">
                 {t('auth.savedAccounts')}
               </p>
               <div className="flex flex-wrap gap-1.5">
-                {savedAccounts.map((acc) => (
-                  <button
-                    key={acc.email}
-                    type="button"
-                    onClick={() => setEmail(acc.email)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer border ${
-                      email.toLowerCase() === acc.email.toLowerCase()
-                        ? 'bg-surface text-brass border-line-strong'
-                        : 'bg-surface-2 text-ink-2 border-line hover:border-line-strong'
-                    }`}
-                  >
-                    <UserCheck weight="fill" className="w-3.5 h-3.5 text-brass shrink-0" />
-                    <span className="truncate max-w-[170px]">{acc.email}</span>
-                    <span
-                      onClick={(e) => removeSavedAccount(acc.email, e)}
-                      title={t('auth.removeAccount')}
-                      className="p-0.5 rounded hover:bg-surface text-ink-3 hover:text-danger ms-1 cursor-pointer"
+                {savedAccounts.map((acc) => {
+                  const selected = email.toLowerCase() === acc.email.toLowerCase();
+                  return (
+                    <div
+                      key={acc.email}
+                      className={`inline-flex items-center overflow-hidden rounded-control border transition ${
+                        selected
+                          ? 'bg-surface-2 border-brass/60'
+                          : 'bg-surface-2 border-line hover:border-line-strong'
+                      }`}
                     >
-                      <X weight="bold" className="w-3 h-3" />
-                    </span>
-                  </button>
-                ))}
+                      <button
+                        type="button"
+                        onClick={() => selectSavedAccount(acc.email)}
+                        aria-pressed={selected}
+                        className={`inline-flex items-center gap-1.5 ps-3 pe-1.5 py-1.5 text-xs font-medium cursor-pointer transition ${
+                          selected ? 'text-brass' : 'text-ink-2 hover:text-ink'
+                        }`}
+                      >
+                        <UserCheck
+                          weight={selected ? 'fill' : 'regular'}
+                          className="w-3.5 h-3.5 text-brass shrink-0"
+                        />
+                        <span className="truncate max-w-[170px]">{acc.email}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeSavedAccount(acc.email)}
+                        aria-label={`${t('auth.removeAccount')} : ${acc.email}`}
+                        title={t('auth.removeAccount')}
+                        className="p-1.5 me-1 rounded-lg text-ink-3 hover:bg-surface hover:text-danger transition cursor-pointer"
+                      >
+                        <X weight="bold" className="w-3 h-3" />
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}
 
           <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-ink-2 mb-1.5">
+              <label
+                htmlFor="login-email"
+                className="block text-xs font-semibold text-ink-2 mb-1.5"
+              >
                 {t('auth.email')}
               </label>
               <div className="relative">
-                <EnvelopeSimple weight="regular" className="w-4 h-4 text-ink-3 absolute top-1/2 -translate-y-1/2 start-3.5" />
+                <EnvelopeSimple
+                  weight="regular"
+                  className="w-4 h-4 text-ink-3 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none"
+                />
                 <input
+                  id="login-email"
+                  name="email"
                   type="email"
                   required
+                  autoComplete="username"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="nom@salon.dz"
-                  className="w-full bg-surface border border-line focus:border-brass rounded-xl ps-10 pe-4 py-3 text-sm text-ink placeholder:text-ink-3 outline-none transition"
+                  aria-invalid={errorKey ? true : undefined}
+                  aria-describedby={errorKey ? 'login-error' : undefined}
+                  className="w-full bg-surface border border-line focus:border-brass rounded-control ps-10 pe-4 py-3 text-base sm:text-sm text-ink placeholder:text-ink-3 outline-none transition"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-ink-2 mb-1.5">
+              <label
+                htmlFor="login-password"
+                className="block text-xs font-semibold text-ink-2 mb-1.5"
+              >
                 {t('auth.password')}
               </label>
               <div className="relative">
-                <Lock weight="regular" className="w-4 h-4 text-ink-3 absolute top-1/2 -translate-y-1/2 start-3.5" />
+                <Lock
+                  weight="regular"
+                  className="w-4 h-4 text-ink-3 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none"
+                />
                 <input
-                  type="password"
+                  ref={passwordRef}
+                  id="login-password"
+                  name="password"
+                  type={showPassword ? 'text' : 'password'}
                   required
+                  autoComplete="current-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full bg-surface border border-line focus:border-brass rounded-xl ps-10 pe-4 py-3 text-sm text-ink placeholder:text-ink-3 outline-none transition"
+                  aria-invalid={errorKey ? true : undefined}
+                  aria-describedby={errorKey ? 'login-error' : undefined}
+                  className="w-full bg-surface border border-line focus:border-brass rounded-control ps-10 pe-12 py-3 text-base sm:text-sm text-ink placeholder:text-ink-3 outline-none transition"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                  aria-pressed={showPassword}
+                  title={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                  className="absolute top-1/2 -translate-y-1/2 end-2 p-2 rounded-lg text-ink-3 hover:text-ink hover:bg-surface-2 transition cursor-pointer"
+                >
+                  {showPassword ? (
+                    <EyeSlash weight="regular" className="w-4 h-4" />
+                  ) : (
+                    <Eye weight="regular" className="w-4 h-4" />
+                  )}
+                </button>
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-surface border border-line hover:border-brass/50 transition">
-              <label className="flex items-center justify-between cursor-pointer select-none">
+            <div className="p-3 rounded-control bg-surface border border-line hover:border-brass/50 transition">
+              <label className="flex items-center justify-between gap-3 cursor-pointer select-none">
                 <span className="flex items-center gap-2 text-xs font-semibold text-ink">
-                  <span className="w-2 h-2 rounded-full bg-brass" />
+                  <span aria-hidden="true" className="w-2 h-2 rounded-full bg-brass" />
                   {t('auth.rememberMe')}
                 </span>
                 <input
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="w-4 h-4 rounded accent-brass cursor-pointer"
+                  className="w-4 h-4 rounded accent-brass cursor-pointer shrink-0"
                 />
               </label>
             </div>
 
             {errorKey && (
-              <div className="rounded-xl bg-danger-soft border border-danger-line px-4 py-2.5 text-xs text-danger">
-                {t(errorKey)}
+              <div
+                id="login-error"
+                role="alert"
+                className="flex items-start gap-2 rounded-control bg-danger-soft border border-danger-line px-3.5 py-2.5 text-xs font-medium text-danger"
+              >
+                <Warning weight="fill" className="w-4 h-4 shrink-0 mt-px" />
+                <span>{t(errorKey)}</span>
               </div>
             )}
 
             <button
               type="submit"
               disabled={submitting}
-              className="lux-btn w-full py-3.5 rounded-xl bg-brass hover:bg-brass-hover text-brass-ink font-bold text-sm disabled:opacity-60 cursor-pointer"
+              className="lux-btn w-full py-3.5 bg-brass hover:bg-brass-hover text-brass-ink font-bold text-sm disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
             >
               {submitting ? t('auth.signingIn') : t('auth.signIn')}
             </button>
@@ -214,18 +299,20 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => signInDemo('demo-gerant-1')}
-                  className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-surface hover:bg-surface border border-line-strong text-sm text-brass font-medium transition cursor-pointer"
+                  className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-control bg-surface hover:bg-surface-2 border border-line-strong hover:border-brass/60 text-sm text-ink font-semibold transition cursor-pointer"
                 >
                   <span className="flex items-center gap-2">
                     <UserCheck weight="fill" className="w-4 h-4 text-brass" />
                     {t('auth.demoGerant')}
                   </span>
-                  <span className="text-xs text-brass/80">gerant@barbershop.dz</span>
+                  <span className="text-xs font-normal text-ink-3 truncate">
+                    gerant@barbershop.dz
+                  </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => signInDemo('demo-coiffeur-1')}
-                  className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-surface hover:bg-surface border border-line text-sm text-ink font-medium transition cursor-pointer"
+                  className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-control bg-surface hover:bg-surface-2 border border-line hover:border-brass/50 text-sm text-ink font-medium transition cursor-pointer"
                 >
                   <span>{t('auth.demoCoiffeur1')}</span>
                   <span className="text-xs text-ink-3">55%</span>
@@ -233,7 +320,7 @@ export const LoginPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => signInDemo('demo-coiffeur-2')}
-                  className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-surface hover:bg-surface border border-line text-sm text-ink font-medium transition cursor-pointer"
+                  className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-control bg-surface hover:bg-surface-2 border border-line hover:border-brass/50 text-sm text-ink font-medium transition cursor-pointer"
                 >
                   <span>{t('auth.demoCoiffeur2')}</span>
                   <span className="text-xs text-ink-3">50%</span>

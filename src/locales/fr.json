@@ -26,6 +26,8 @@
     "password": "Mot de passe",
     "signIn": "Se connecter",
     "signingIn": "Connexion en cours...",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe",
     "signOut": "Déconnexion",
     "invalidCredentials": "Email ou mot de passe incorrect",
     "inactiveAccount": "Ce compte est désactivé. Contactez le gérant.",
@@ -117,6 +119,7 @@
     "variable": "Charge variable",
     "totalFixed": "Total Charges Fixes",
     "totalVariable": "Total Charges Variables",
+    "deleteConfirm": "Supprimer définitivement cette dépense ?",
     "categories": {
       "loyer": "Loyer",
       "electricite": "Électricité / Eau",
@@ -140,7 +143,9 @@
     "serviceNameAr": "Nom (Arabe)",
     "price": "Tarif (DZD)",
     "duration": "Durée (min)",
-    "serviceSaved": "Prestation enregistrée"
+    "serviceSaved": "Prestation enregistrée",
+    "deleteServiceConfirm": "Supprimer définitivement cette prestation du catalogue ?",
+    "serviceDeleted": "Prestation supprimée"
   },
   "pos": {
     "welcome": "Bonjour",

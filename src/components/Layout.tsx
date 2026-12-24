@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   SquaresFour,
   Users,
@@ -18,6 +18,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useSalonData } from '../context/SalonDataContext';
 import { BarberLogo } from './BarberLogo';
 import { AppointmentReminderBanner } from './AppointmentReminderBanner';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 export type ManagerTab =
   | 'dashboard'
@@ -41,6 +42,8 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
 
   const isGerant = profile?.role === 'gerant';
   const [moreOpen, setMoreOpen] = useState(false);
+  const closeMore = useCallback(() => setMoreOpen(false), []);
+  useEscapeKey(moreOpen, closeMore);
 
   const navItems: { id: ManagerTab; label: string; icon: (active: boolean) => React.ReactNode }[] = [
     { id: 'dashboard', label: t('nav.dashboard'), icon: (a) => <SquaresFour weight={a ? 'fill' : 'regular'} className="w-5 h-5" /> },
@@ -91,7 +94,7 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
                 <h1 className="font-display font-bold text-base lg:text-lg text-ink truncate">
                   {salonSettings.salon_name}
                 </h1>
-                <p className="text-[11px] uppercase tracking-wider text-brass font-semibold">
+                <p className="text-xs uppercase tracking-wider text-brass font-semibold">
                   {t('roles.gerant')}
                 </p>
               </div>
@@ -103,7 +106,9 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
                 return (
                   <button
                     key={item.id}
+                    type="button"
                     onClick={() => onTabChange(item.id)}
+                    aria-current={active ? 'page' : undefined}
                     className={`lux-nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium cursor-pointer ${
                       active
                         ? 'bg-brass text-brass-ink font-semibold shadow-accent'
@@ -131,8 +136,10 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
                   <span>{language === 'fr' ? 'العربية' : 'Français'}</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => void signOut()}
                   title={t('auth.signOut')}
+                  aria-label={t('auth.signOut')}
                   className="lux-btn-danger px-3 py-2.5 cursor-pointer"
                 >
                   <SignOut weight="regular" className="w-4 h-4" />
@@ -165,6 +172,7 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
 
             <div className="flex items-center gap-2 shrink-0">
               <button
+                type="button"
                 onClick={toggleLanguage}
                 className="lux-btn-secondary flex items-center gap-1.5 px-3 py-2 text-xs font-semibold cursor-pointer"
               >
@@ -172,7 +180,9 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
                 <span>{language === 'fr' ? 'العربية' : 'FR'}</span>
               </button>
               <button
+                type="button"
                 onClick={() => void signOut()}
+                aria-label={t('auth.signOut')}
                 className="lux-btn-danger flex items-center gap-1.5 px-3 py-2 text-xs font-semibold cursor-pointer"
               >
                 <SignOut weight="regular" className="w-4 h-4" />
@@ -197,16 +207,21 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
             return (
               <button
                 key={item.id}
+                type="button"
                 onClick={() => handleSelectMobileTab(item.id)}
-                className={`lux-nav-item flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-xl text-[10px] font-semibold cursor-pointer ${
+                aria-current={active ? 'page' : undefined}
+                className={`lux-nav-item flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-xl text-xs font-semibold cursor-pointer ${
                   active ? 'text-brass bg-brass/10' : 'text-ink-2 hover:text-ink'
                 }`}
               >
                 {active && (
-                  <span className="w-5 h-[2px] rounded-full bg-brass absolute -top-1.5 left-1/2 -translate-x-1/2" />
+                  <span
+                    aria-hidden="true"
+                    className="w-5 h-[2px] rounded-full bg-brass absolute -top-1.5 left-1/2 -translate-x-1/2"
+                  />
                 )}
                 {item.icon(active)}
-                <span className="truncate max-w-full">{item.label}</span>
+                <span className="leading-tight text-center">{item.label}</span>
               </button>
             );
           })}
@@ -214,17 +229,23 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
           <button
             type="button"
             onClick={() => setMoreOpen((prev) => !prev)}
-            className={`lux-nav-item flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-xl text-[10px] font-semibold cursor-pointer ${
+            aria-expanded={moreOpen}
+            aria-haspopup="dialog"
+            aria-controls="mobile-more-drawer"
+            className={`lux-nav-item flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-xl text-xs font-semibold cursor-pointer ${
               moreOpen || isMoreActive
                 ? 'text-brass bg-brass/10'
                 : 'text-ink-2 hover:text-ink'
             }`}
           >
             {(moreOpen || isMoreActive) && (
-              <span className="w-5 h-[2px] rounded-full bg-brass absolute -top-1.5 left-1/2 -translate-x-1/2" />
+              <span
+                aria-hidden="true"
+                className="w-5 h-[2px] rounded-full bg-brass absolute -top-1.5 left-1/2 -translate-x-1/2"
+              />
             )}
             <List weight={moreOpen || isMoreActive ? 'bold' : 'regular'} className="w-5 h-5" />
-            <span className="truncate max-w-full">{language === 'ar' ? 'المزيد' : 'Plus'}</span>
+            <span className="leading-tight text-center">{language === 'ar' ? 'المزيد' : 'Plus'}</span>
           </button>
         </nav>
       )}
@@ -233,9 +254,13 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
       {isGerant && onTabChange && moreOpen && (
         <div
           className="md:hidden lux-modal-backdrop fixed inset-0 z-50 bg-black/75 flex items-end"
-          onClick={() => setMoreOpen(false)}
+          onClick={closeMore}
         >
           <div
+            id="mobile-more-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label={language === 'ar' ? 'المزيد' : 'Plus'}
             className="lux-modal-panel w-full rounded-t-modal bg-surface-2 border-t border-line px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-5 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
@@ -248,12 +273,12 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
                   <p className="text-sm font-bold text-ink truncate">
                     {profile?.full_name}
                   </p>
-                  <p className="text-[11px] text-ink-2 truncate">{profile?.email}</p>
+                  <p className="text-xs text-ink-2 truncate">{profile?.email}</p>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => setMoreOpen(false)}
+                onClick={closeMore}
                 className="lux-btn-secondary p-2 text-ink-2 cursor-pointer"
                 aria-label={t('app.close')}
               >
@@ -269,6 +294,7 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
                     key={item.id}
                     type="button"
                     onClick={() => handleSelectMobileTab(item.id)}
+                    aria-current={active ? 'page' : undefined}
                     className={`lux-card lux-card-tap flex items-center gap-3 p-3.5 rounded-xl border text-start cursor-pointer ${
                       active
                         ? 'bg-brass/10 border-brass/60 text-brass-hover'

@@ -54,7 +54,11 @@ export const AppointmentReminderBanner: React.FC = () => {
   if (activeReminders.length === 0) return null;
 
   return (
-    <div className="space-y-2 mb-5">
+    <div
+      className="space-y-2 mb-5"
+      role="region"
+      aria-label={t('appointments.reminderBannerTitle')}
+    >
       {activeReminders.map((apt) => {
         const timeStr = new Date(apt.appointment_at).toLocaleTimeString(
           language === 'ar' ? 'ar-DZ' : 'fr-FR',
@@ -63,7 +67,7 @@ export const AppointmentReminderBanner: React.FC = () => {
         return (
           <div
             key={apt.id}
-            className="rounded-2xl bg-surface border border-line-strong p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[0_1px_2px_rgba(24,22,20,0.04)]"
+            className="surface-card rounded-2xl border border-line-strong p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
           >
             <div className="flex items-start sm:items-center gap-3 min-w-0">
               <div className="w-9 h-9 rounded-xl bg-brass/15 text-brass flex items-center justify-center shrink-0">
@@ -99,9 +103,11 @@ export const AppointmentReminderBanner: React.FC = () => {
                 <span>{t('appointments.markDone')}</span>
               </button>
               <button
+                type="button"
                 onClick={() => setDismissedIds((prev) => [...prev, apt.id])}
                 className="p-2 rounded-xl bg-surface hover:bg-line-strong text-ink-2 transition cursor-pointer"
                 title={t('app.close')}
+                aria-label={`${t('app.close')} — ${apt.client_first_name} ${apt.client_last_name}`}
               >
                 <X weight="bold" className="w-4 h-4" />
               </button>
