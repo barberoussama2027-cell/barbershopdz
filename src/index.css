@@ -1,13 +1,61 @@
 @import "tailwindcss";
 
-@layer base {
-  :root {
-    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    --font-serif: 'Playfair Display', Georgia, serif;
-    --font-arabic: 'Cairo', system-ui, -apple-system, sans-serif;
-    --ease-lux: cubic-bezier(0.22, 1, 0.36, 1);
-  }
+/* ==========================================================================
+   Jetons de design
+   Source unique pour les couleurs, les arrondis, les ombres et les polices.
+   Tailwind génère aussi les utilitaires correspondants :
+   bg-surface, bg-surface-2, text-ink-2, border-line, rounded-card,
+   rounded-control, shadow-card, shadow-accent, font-serif, etc.
+   ========================================================================== */
+@theme static {
+  /* Fonds */
+  --color-canvas: #100e0c;
+  --color-surface: #171411;
+  --color-surface-2: #1e1a16;
+  --color-surface-3: #26201a;
 
+  /* Bordures */
+  --color-line: #2a241e;
+  --color-line-strong: #3a322a;
+
+  /* Textes */
+  --color-ink: #f7f1e8;
+  --color-ink-2: #c9bdb0;
+  --color-ink-3: #9a8c7d;
+
+  /* Accent laiton */
+  --color-brass: #c8a15a;
+  --color-brass-hover: #d9b672;
+  --color-brass-press: #b08a47;
+  --color-brass-ink: #1a1408;
+
+  /* Couleurs sémantiques */
+  --color-success: #4cc38a;
+  --color-success-soft: #12251d;
+  --color-success-line: #1f4433;
+  --color-danger: #e5696b;
+  --color-danger-soft: #271417;
+  --color-danger-line: #5a2529;
+  --color-warning: #e0a458;
+  --color-info: #6fa8dc;
+
+  /* Arrondis */
+  --radius-control: 0.75rem;
+  --radius-card: 1.25rem;
+  --radius-modal: 1.75rem;
+
+  /* Ombres */
+  --shadow-card: inset 0 1px 0 0 rgba(255, 255, 255, 0.03), 0 8px 24px -12px rgba(0, 0, 0, 0.55);
+  --shadow-accent: 0 10px 28px -12px rgba(200, 161, 90, 0.45);
+
+  /* Polices et courbe d'animation */
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Fraunces', 'Playfair Display', Georgia, serif;
+  --font-arabic: 'Cairo', system-ui, -apple-system, sans-serif;
+  --ease-lux: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
   html,
   body {
     overflow-x: hidden;
@@ -15,8 +63,8 @@
   }
 
   body {
-    background-color: #0F1117;
-    color: #F8FAFC;
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
     color-scheme: dark;
     position: relative;
   }
@@ -35,88 +83,39 @@
   }
 }
 
-@keyframes luxAmbientDrift {
-  0% {
-    transform: translate3d(-2%, -1.5%, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(2.5%, 1%, 0) scale(1.04);
-  }
-  100% {
-    transform: translate3d(-1%, 2.5%, 0) scale(1.02);
-  }
-}
-
-@keyframes bgCurvesDriftA {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(-1.8%, 1.2%, 0) scale(1.025);
-  }
-  100% {
-    transform: translate3d(1.2%, -1%, 0) scale(1);
-  }
-}
-
-@keyframes bgCurvesDriftB {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(1.6%, -1.4%, 0) scale(1.02);
-  }
-  100% {
-    transform: translate3d(-1.2%, 1%, 0) scale(1);
-  }
-}
-
-@keyframes bgCurveFlow {
-  0% {
-    stroke-dashoffset: 0;
-  }
-  100% {
-    stroke-dashoffset: -1200;
-  }
-}
-
-.bg-curves-a {
-  will-change: transform;
-  animation: bgCurvesDriftA 26s ease-in-out infinite alternate;
-}
-
-.bg-curves-b {
-  will-change: transform;
-  animation: bgCurvesDriftB 34s ease-in-out infinite alternate;
-}
-
-.bg-curve-pulse {
-  stroke-dasharray: 220 980;
-  animation: bgCurveFlow 22s linear infinite;
+/* Texture fixe inspirée des rayures de poteau de barbier, sans animation */
+.atelier-stripes {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 28px,
+    rgba(200, 161, 90, 0.9) 28px 31px,
+    transparent 31px 48px,
+    rgba(247, 241, 232, 0.35) 48px 50px
+  );
 }
 
 .font-display {
   font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  letter-spacing: -0.012em;
 }
 
 html[dir="rtl"] .font-display {
   font-family: var(--font-arabic);
+  letter-spacing: 0;
 }
 
-.premium-card {
-  background-color: #181B23;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.35);
-}
-
-.gold-gradient-text {
-  color: #F8FAFC;
+/* Cartes posées au-dessus des surfaces standard */
+.surface-card {
+  background-color: var(--color-surface-2);
+  box-shadow: var(--shadow-card);
 }
 
 .lux-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Keyframes — weighted, watchmaker easing */
+/* Animations d'entrée et de micro-interaction */
 @keyframes luxPageIn {
   from {
     opacity: 0;
@@ -207,17 +206,6 @@ html[dir="rtl"] .font-display {
   }
 }
 
-@keyframes luxStrokeDraw {
-  from {
-    stroke-dashoffset: 180;
-    opacity: 0.25;
-  }
-  to {
-    stroke-dashoffset: 0;
-    opacity: 1;
-  }
-}
-
 @keyframes luxWordmark {
   from {
     opacity: 0;
@@ -231,16 +219,7 @@ html[dir="rtl"] .font-display {
   }
 }
 
-@keyframes luxSheenSweep {
-  from {
-    transform: translateX(-120%) skewX(-18deg);
-  }
-  to {
-    transform: translateX(260%) skewX(-18deg);
-  }
-}
-
-/* Silk page & section entrance */
+/* Entrées de page et de section */
 .lux-page {
   animation: luxPageIn 340ms var(--ease-lux) both;
 }
@@ -252,12 +231,12 @@ html[dir="rtl"] .font-display {
 
 .lux-rule {
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(198, 179, 142, 0.35), transparent);
+  background: linear-gradient(90deg, transparent, rgba(200, 161, 90, 0.4), transparent);
   transform-origin: center;
   animation: luxRuleExpand 650ms var(--ease-lux) both;
 }
 
-/* Engraved seal logo (1: Gravure au stylet + 3: Reflet de boîtier brossé) */
+/* Reflet animé du sceau */
 @keyframes luxSealSheenOnce {
   from {
     transform: translateX(-140%) skewX(-22deg);
@@ -266,17 +245,6 @@ html[dir="rtl"] .font-display {
   to {
     transform: translateX(260%) skewX(-22deg);
     opacity: 0;
-  }
-}
-
-@keyframes luxSealStamp {
-  from {
-    opacity: 0;
-    transform: translateY(-2px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -297,8 +265,8 @@ html[dir="rtl"] .font-display {
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(59, 130, 246, 0.22),
-    rgba(248, 250, 252, 0.14),
+    rgba(200, 161, 90, 0.3),
+    rgba(247, 241, 232, 0.16),
     transparent
   );
   transform: translateX(-140%) skewX(-22deg);
@@ -310,95 +278,21 @@ html[dir="rtl"] .font-display {
   animation: luxSealSheenOnce 900ms var(--ease-lux) 740ms both;
 }
 
-.lux-seal-stroke {
-  stroke-dasharray: 180;
-  stroke-dashoffset: 0;
-  animation: luxStrokeDraw 900ms var(--ease-lux) both;
-}
-
-.lux-seal-stroke-delayed {
-  stroke-dasharray: 180;
-  stroke-dashoffset: 0;
-  animation: luxStrokeDraw 700ms var(--ease-lux) 180ms both;
-}
-
-.lux-seal-fill {
-  animation: luxSealStamp 650ms var(--ease-lux) 360ms both;
-}
-
-@keyframes shearSnipLeft {
-  0%, 72%, 100% { transform: rotate(0deg); }
-  78% { transform: rotate(-9deg); }
-  84% { transform: rotate(2deg); }
-  90% { transform: rotate(-6deg); }
-  96% { transform: rotate(0deg); }
-}
-
-@keyframes shearSnipRight {
-  0%, 72%, 100% { transform: rotate(0deg); }
-  78% { transform: rotate(9deg); }
-  84% { transform: rotate(-2deg); }
-  90% { transform: rotate(6deg); }
-  96% { transform: rotate(0deg); }
-}
-
-@keyframes shearSnipHoverLeft {
-  0% { transform: rotate(0deg); }
-  35% { transform: rotate(-11deg); }
-  70% { transform: rotate(2deg); }
-  100% { transform: rotate(0deg); }
-}
-
-@keyframes shearSnipHoverRight {
-  0% { transform: rotate(0deg); }
-  35% { transform: rotate(11deg); }
-  70% { transform: rotate(-2deg); }
-  100% { transform: rotate(0deg); }
-}
-
-.shear-blade-left,
-.shear-blade-right {
-  transform-origin: 32px 30px;
-  will-change: transform;
-}
-
-.shear-blade-left {
-  animation: shearSnipLeft 6.5s var(--ease-lux) infinite;
-}
-
-.shear-blade-right {
-  animation: shearSnipRight 6.5s var(--ease-lux) infinite;
-}
-
-.shear-pivot {
-  transform-origin: 32px 30px;
-  transition: transform 200ms var(--ease-lux);
-}
-
 @media (hover: hover) and (pointer: fine) {
   .lux-seal:hover {
-    border-color: rgba(59, 130, 246, 0.75);
+    border-color: rgba(200, 161, 90, 0.8);
     box-shadow:
       inset 0 1px 0 0 rgba(255, 255, 255, 0.1),
-      0 0 16px -4px rgba(59, 130, 246, 0.35);
+      0 0 18px -4px rgba(200, 161, 90, 0.4);
   }
   .lux-seal:hover::before {
     animation: luxSealSheenOnce 780ms var(--ease-lux) forwards;
-  }
-  .lux-seal:hover .shear-blade-left {
-    animation: shearSnipHoverLeft 480ms var(--ease-lux) forwards;
-  }
-  .lux-seal:hover .shear-blade-right {
-    animation: shearSnipHoverRight 480ms var(--ease-lux) forwards;
-  }
-  .lux-seal:hover .shear-pivot {
-    transform: scale(1.2);
   }
 }
 
 .lux-seal:active {
   transform: scale(0.94);
-  border-color: rgba(52, 211, 153, 0.85);
+  border-color: rgba(76, 195, 138, 0.85);
   transition-duration: 90ms;
 }
 
@@ -406,7 +300,7 @@ html[dir="rtl"] .font-display {
   animation: luxWordmark 750ms var(--ease-lux) 180ms both;
 }
 
-/* Clean modern slate card */
+/* Carte interactive */
 .lux-card {
   position: relative;
   overflow: hidden;
@@ -418,22 +312,24 @@ html[dir="rtl"] .font-display {
 
 @media (hover: hover) and (pointer: fine) {
   .lux-card:hover {
-    border-color: #363D4F;
+    border-color: var(--color-line-strong);
   }
 }
 
 .lux-card-tap:active {
   transform: scale(0.985);
-  border-color: #3B82F6;
+  border-color: var(--color-brass);
   transition-duration: 90ms;
 }
 
-/* 1: Crisp electric blue CTA buttons */
+/* Bouton principal (fond laiton et texte encre fournis par les classes) */
 .lux-btn {
   position: relative;
   overflow: hidden;
-  border-radius: 0.5rem !important;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+  border-radius: var(--radius-control);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
+    0 8px 18px -10px rgba(200, 161, 90, 0.55);
   transition:
     background-color 160ms var(--ease-lux),
     transform 120ms var(--ease-lux),
@@ -446,10 +342,10 @@ html[dir="rtl"] .font-display {
 }
 
 .lux-btn-secondary {
-  border-radius: 0.5rem !important;
-  background-color: #1E222D;
-  border: 1px solid #2D3343;
-  color: #F8FAFC;
+  border-radius: var(--radius-control);
+  background-color: var(--color-surface-2);
+  border: 1px solid var(--color-line);
+  color: var(--color-ink);
   transition:
     border-color 160ms var(--ease-lux),
     background-color 160ms var(--ease-lux),
@@ -459,23 +355,23 @@ html[dir="rtl"] .font-display {
 
 @media (hover: hover) and (pointer: fine) {
   .lux-btn-secondary:hover {
-    background-color: #262B38;
-    border-color: #3B82F6;
+    background-color: var(--color-surface-3);
+    border-color: var(--color-brass);
   }
 }
 
 .lux-btn-secondary:active {
   transform: scale(0.975);
-  border-color: #60A5FA;
+  border-color: var(--color-brass-hover);
   transition-duration: 80ms;
 }
 
-/* Quiet destructive button — coral on hover/tap */
+/* Bouton destructif discret */
 .lux-btn-danger {
-  border-radius: 0.5rem !important;
+  border-radius: var(--radius-control);
   background-color: transparent;
-  border: 1px solid #262B38;
-  color: #94A3B8;
+  border: 1px solid var(--color-line);
+  color: var(--color-ink-2);
   transition:
     color 160ms var(--ease-lux),
     background-color 160ms var(--ease-lux),
@@ -485,31 +381,31 @@ html[dir="rtl"] .font-display {
 
 @media (hover: hover) and (pointer: fine) {
   .lux-btn-danger:hover {
-    color: #FB7185;
-    background-color: rgba(244, 63, 94, 0.12);
-    border-color: rgba(244, 63, 94, 0.35);
+    color: var(--color-danger);
+    background-color: rgba(229, 105, 107, 0.12);
+    border-color: rgba(229, 105, 107, 0.38);
   }
 }
 
 .lux-btn-danger:active {
-  color: #FB7185;
-  background-color: rgba(244, 63, 94, 0.18);
-  border-color: rgba(244, 63, 94, 0.5);
+  color: var(--color-danger);
+  background-color: rgba(229, 105, 107, 0.18);
+  border-color: rgba(229, 105, 107, 0.5);
   transform: scale(0.96);
   transition-duration: 80ms;
 }
 
-/* 3: Slate segmented control */
+/* Contrôle segmenté */
 .lux-seg {
-  background-color: #13161D;
-  border: 1px solid #262B38;
-  border-radius: 0.625rem;
+  background-color: var(--color-canvas);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
   padding: 0.25rem;
 }
 
 .lux-seg-item {
-  border-radius: 0.42rem;
-  color: #94A3B8;
+  border-radius: 0.5rem;
+  color: var(--color-ink-2);
   border: 1px solid transparent;
   transition:
     color 160ms var(--ease-lux),
@@ -521,7 +417,7 @@ html[dir="rtl"] .font-display {
 
 @media (hover: hover) and (pointer: fine) {
   .lux-seg-item:not(.lux-seg-item-active):hover {
-    color: #F8FAFC;
+    color: var(--color-ink);
     background-color: rgba(255, 255, 255, 0.04);
   }
 }
@@ -531,13 +427,13 @@ html[dir="rtl"] .font-display {
 }
 
 .lux-seg-item-active {
-  background-color: #2563EB;
-  border-color: #3B82F6;
-  color: #FFFFFF;
-  box-shadow: 0 1px 3px 0 rgba(37, 99, 235, 0.35);
+  background-color: var(--color-brass);
+  border-color: var(--color-brass);
+  color: var(--color-brass-ink);
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.3);
 }
 
-/* Nav tactile press */
+/* Pression tactile de la navigation */
 .lux-nav-item {
   position: relative;
   transition:
@@ -550,7 +446,7 @@ html[dir="rtl"] .font-display {
   transform: scale(0.96);
 }
 
-/* Modals: native Bottom Sheet on phone, crisp zoom on tablet/desktop */
+/* Modales : feuille du bas sur mobile, zoom sur tablette et ordinateur */
 .lux-modal-backdrop {
   animation: luxFadeIn 200ms var(--ease-lux) both;
 }
@@ -565,7 +461,7 @@ html[dir="rtl"] .font-display {
   }
 }
 
-/* Signature toast & checkmark */
+/* Toast et coche de confirmation */
 .lux-toast {
   animation: luxToastIn 280ms var(--ease-lux) both;
 }
@@ -574,14 +470,14 @@ html[dir="rtl"] .font-display {
   animation: luxCheckPop 360ms var(--ease-lux) both;
 }
 
-/* Chart bar grow from baseline */
+/* Croissance des barres depuis la base */
 .lux-bar-grow {
   transform-origin: bottom center;
   animation: luxBarGrow 520ms var(--ease-lux) both;
   animation-delay: calc(var(--i, 0) * 24ms);
 }
 
-/* Respect user accessibility preference */
+/* Respect de la préférence de mouvement réduit */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -595,21 +491,27 @@ html[dir="rtl"] .font-display {
   }
 }
 
-/* Custom subtle scrollbars for Slate & Electric Blue theme */
+/* Barres de défilement discrètes */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0F1117;
+  background: var(--color-canvas);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #262B38;
+  background: var(--color-line-strong);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3B82F6;
+  background: var(--color-brass);
+}
+
+/* Anneau de focus clavier visible et homogène */
+:where(button, a[href], input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-brass);
+  outline-offset: 2px;
 }

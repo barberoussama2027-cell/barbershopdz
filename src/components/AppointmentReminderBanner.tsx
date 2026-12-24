@@ -54,7 +54,11 @@ export const AppointmentReminderBanner: React.FC = () => {
   if (activeReminders.length === 0) return null;
 
   return (
-    <div className="space-y-2 mb-5">
+    <div
+      className="space-y-2 mb-5"
+      role="region"
+      aria-label={t('appointments.reminderBannerTitle')}
+    >
       {activeReminders.map((apt) => {
         const timeStr = new Date(apt.appointment_at).toLocaleTimeString(
           language === 'ar' ? 'ar-DZ' : 'fr-FR',
@@ -63,20 +67,20 @@ export const AppointmentReminderBanner: React.FC = () => {
         return (
           <div
             key={apt.id}
-            className="rounded-2xl bg-[#13161D] border border-[#363D4F] p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-[0_1px_2px_rgba(24,22,20,0.04)]"
+            className="surface-card rounded-2xl border border-line-strong p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
           >
             <div className="flex items-start sm:items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-[#2563EB]/15 text-[#3B82F6] flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-brass/15 text-brass flex items-center justify-center shrink-0">
                 <BellRinging weight="fill" className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#3B82F6]">
+                <p className="text-xs font-bold uppercase tracking-wider text-brass">
                   {t('appointments.reminderBannerTitle')} • {timeStr}
                 </p>
-                <p className="text-sm sm:text-base font-bold text-[#F8FAFC] truncate">
+                <p className="text-sm sm:text-base font-bold text-ink truncate">
                   {apt.client_first_name} {apt.client_last_name}
                 </p>
-                <p className="text-xs text-[#CBD5E1] truncate">
+                <p className="text-xs text-ink-2 truncate">
                   {apt.phone}
                   {apt.notes ? ` • ${apt.notes}` : ''}
                 </p>
@@ -86,22 +90,24 @@ export const AppointmentReminderBanner: React.FC = () => {
             <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
               <a
                 href={`tel:${apt.phone.replace(/\s+/g, '')}`}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#131E33] hover:bg-[#182842] border border-[#253D63] text-[#38BDF8] text-xs font-bold transition"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-info/10 hover:bg-info/15 border border-info/30 text-info text-xs font-bold transition"
               >
                 <Phone weight="regular" className="w-3.5 h-3.5" />
                 <span>{t('appointments.call')}</span>
               </a>
               <button
                 onClick={() => void updateAppointmentStatus(apt.id, 'completed')}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#0D231E] hover:bg-[#112E26] border border-[#1B4B3E] text-[#34D399] text-xs font-bold transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-success-soft hover:bg-success-line border border-success-line text-success text-xs font-bold transition cursor-pointer"
               >
                 <CheckCircle weight="fill" className="w-3.5 h-3.5" />
                 <span>{t('appointments.markDone')}</span>
               </button>
               <button
+                type="button"
                 onClick={() => setDismissedIds((prev) => [...prev, apt.id])}
-                className="p-2 rounded-xl bg-[#13161D] hover:bg-[#363D4F] text-[#CBD5E1] transition cursor-pointer"
+                className="p-2 rounded-xl bg-surface hover:bg-line-strong text-ink-2 transition cursor-pointer"
                 title={t('app.close')}
+                aria-label={`${t('app.close')} — ${apt.client_first_name} ${apt.client_last_name}`}
               >
                 <X weight="bold" className="w-4 h-4" />
               </button>

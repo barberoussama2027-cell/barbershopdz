@@ -46,7 +46,7 @@ export const LuxNumber: React.FC<LuxNumberProps> = ({
     const tick = (now: number) => {
       const elapsed = now - startTime;
       const progress = Math.min(1, elapsed / duration);
-      // Ease out cubic — heavy, smooth watchmaker deceleration
+      // Ease out cubic : décélération progressive et fluide
       const eased = 1 - Math.pow(1 - progress, 3);
       setDisplayValue(start + (end - start) * eased);
 
