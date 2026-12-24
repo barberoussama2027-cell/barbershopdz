@@ -94,6 +94,12 @@
   );
 }
 
+/* La page de connexion reste centrée quand elle tient, et défile sur les petits écrans. */
+.login-shell {
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
 .font-display {
   font-family: var(--font-serif);
   font-optical-sizing: auto;
