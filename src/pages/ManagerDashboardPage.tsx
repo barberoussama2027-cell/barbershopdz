@@ -355,8 +355,8 @@ export const ManagerDashboardPage: React.FC = () => {
       </div>
 
       {/* Chiffre Journalier (Aujourd'hui) par Poste — sans pourcentage */}
-      <div className="rounded-2xl bg-surface-2 border border-line p-5">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-4">
+      <section className="space-y-3.5 pt-1">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
           <div>
             <h3 className="font-semibold text-ink flex items-center gap-2">
               <Scissors weight="regular" className="w-4 h-4 text-brass" />
@@ -366,7 +366,7 @@ export const ManagerDashboardPage: React.FC = () => {
               {t('dashboard.dailyStationGrossSubtitle')}
             </p>
           </div>
-          <span className="text-xs font-bold text-success bg-success-soft border border-success-line px-3 py-1 rounded-full self-start sm:self-auto">
+          <span className="text-xs font-bold text-success bg-success-soft border border-success-line px-3 py-1 rounded-full self-start sm:self-auto lux-nums">
             {formatDZD(dailyStationGross.reduce((sum, item) => sum + item.gross, 0))}
           </span>
         </div>
@@ -376,7 +376,7 @@ export const ManagerDashboardPage: React.FC = () => {
             <div
               key={p.id}
               style={{ '--i': idx } as React.CSSProperties}
-              className={`lux-card lux-stagger min-w-[168px] sm:min-w-0 shrink-0 sm:shrink rounded-xl bg-surface p-4 border ${
+              className={`lux-card lux-stagger min-w-[168px] sm:min-w-0 shrink-0 sm:shrink rounded-xl bg-surface-2 p-4 border ${
                 p.role === 'gerant'
                   ? 'border-line-strong'
                   : 'border-line'
@@ -385,7 +385,7 @@ export const ManagerDashboardPage: React.FC = () => {
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xs font-semibold text-ink truncate">{p.full_name}</p>
                 {p.role === 'gerant' && (
-                  <span className="text-xs uppercase tracking-wider bg-surface text-brass px-1.5 py-0.5 rounded-md font-bold shrink-0">
+                  <span className="text-xs bg-brass/10 text-brass px-2 py-0.5 rounded-md font-semibold shrink-0">
                     {t('roles.gerant')}
                   </span>
                 )}
@@ -394,19 +394,19 @@ export const ManagerDashboardPage: React.FC = () => {
                 {p.station_name || '-'}
               </p>
               <p
-                className={`text-xl font-bold mt-2 truncate ${
+                className={`text-xl font-bold mt-2 truncate lux-nums ${
                   p.role === 'gerant' ? 'text-brass' : 'text-success'
                 }`}
               >
                 {formatDZD(gross)}
               </p>
-              <p className="text-xs text-ink-3 mt-0.5">
+              <p className="text-xs text-ink-3 mt-0.5 lux-nums">
                 {cuts} {t('barbers.cutsCount').toLowerCase()}
               </p>
             </div>
           ))}
         </div>
-      </div>
+      </section>
 
       {/* Charts Grid — Recettes (2/3) + Affluence avec onglet segmenté (1/3) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -481,7 +481,7 @@ export const ManagerDashboardPage: React.FC = () => {
                     <p className="font-semibold text-sm text-ink flex items-center gap-1.5 flex-wrap">
                       <span className="truncate">{barber.full_name}</span>
                       {barber.role === 'gerant' && (
-                        <span className="text-xs uppercase tracking-wider bg-surface text-brass px-1.5 py-0.5 rounded-md font-bold">
+                        <span className="text-xs bg-brass/10 text-brass px-2 py-0.5 rounded-md font-semibold">
                           {t('roles.gerant')}
                         </span>
                       )}

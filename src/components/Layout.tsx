@@ -18,6 +18,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useSalonData } from '../context/SalonDataContext';
 import { BarberLogo } from './BarberLogo';
 import { AppointmentReminderBanner } from './AppointmentReminderBanner';
+import { useConfirm } from './ConfirmProvider';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 
 export type ManagerTab =
@@ -39,11 +40,23 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
   const { profile, signOut, isDemoMode } = useAuth();
   const { language, toggleLanguage, t } = useLanguage();
   const { salonSettings, loadError, reloadAll } = useSalonData();
+  const confirm = useConfirm();
 
   const isGerant = profile?.role === 'gerant';
   const [moreOpen, setMoreOpen] = useState(false);
   const closeMore = useCallback(() => setMoreOpen(false), []);
   useEscapeKey(moreOpen, closeMore);
+
+  const handleSignOut = useCallback(async () => {
+    const accepted = await confirm({
+      message: t('auth.signOutConfirm'),
+      confirmLabel: t('auth.signOut'),
+      tone: 'danger',
+    });
+    if (accepted) {
+      await signOut();
+    }
+  }, [confirm, signOut, t]);
 
   const navItems: { id: ManagerTab; label: string; icon: (active: boolean) => React.ReactNode }[] = [
     { id: 'dashboard', label: t('nav.dashboard'), icon: (a) => <SquaresFour weight={a ? 'fill' : 'regular'} className="w-5 h-5" /> },
@@ -111,7 +124,7 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
                 <h1 className="font-display font-bold text-base lg:text-lg text-ink truncate">
                   {salonSettings.salon_name}
                 </h1>
-                <p className="text-xs uppercase tracking-wider text-brass font-semibold">
+                <p className="text-xs text-brass font-semibold">
                   {t('roles.gerant')}
                 </p>
               </div>
@@ -154,7 +167,7 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
                 </button>
                 <button
                   type="button"
-                  onClick={() => void signOut()}
+                  onClick={() => void handleSignOut()}
                   title={t('auth.signOut')}
                   aria-label={t('auth.signOut')}
                   className="lux-btn-danger px-3 py-2.5 cursor-pointer"
@@ -198,7 +211,7 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
               </button>
               <button
                 type="button"
-                onClick={() => void signOut()}
+                onClick={() => void handleSignOut()}
                 aria-label={t('auth.signOut')}
                 className="lux-btn-danger flex items-center gap-1.5 px-3 py-2 text-xs font-semibold cursor-pointer"
               >
@@ -341,7 +354,7 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
               </button>
               <button
                 type="button"
-                onClick={() => void signOut()}
+                onClick={() => void handleSignOut()}
                 className="lux-btn-danger flex-1 flex items-center justify-center gap-2 py-3 text-xs font-semibold cursor-pointer"
               >
                 <SignOut weight="regular" className="w-4 h-4" />

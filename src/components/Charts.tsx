@@ -46,10 +46,15 @@ export const RevenueProfitChart: React.FC<{ data: ChartPoint[] }> = ({ data }) =
 
       <div className="overflow-x-auto pb-1 -mx-1 px-1">
         <div
-          className={`h-52 sm:h-64 lg:h-72 flex items-end gap-2 sm:gap-2.5 pt-4 border-b border-line pb-2 ${
+          className={`relative h-52 sm:h-64 lg:h-72 flex items-end gap-2 sm:gap-2.5 pt-4 border-b border-line pb-2 ${
             data.length > 7 ? 'min-w-[440px] sm:min-w-0' : ''
           }`}
         >
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-4 bottom-7 flex flex-col justify-between">
+            <span className="border-t border-dashed border-line/60" />
+            <span className="border-t border-dashed border-line/60" />
+            <span className="border-t border-dashed border-line/60" />
+          </div>
           {data.map((point, idx) => {
             const revH = Math.max(4, Math.round((point.revenue / maxVal) * 100));
             const netH = Math.max(
@@ -63,7 +68,7 @@ export const RevenueProfitChart: React.FC<{ data: ChartPoint[] }> = ({ data }) =
                 onMouseEnter={() => setHoveredIdx(idx)}
                 onMouseLeave={() => setHoveredIdx(null)}
                 onClick={() => setHoveredIdx(isHovered ? null : idx)}
-                className="flex-1 flex flex-col items-center h-full justify-end group cursor-pointer"
+                className="relative z-10 flex-1 flex flex-col items-center h-full justify-end group cursor-pointer"
               >
                 <div className="w-full flex items-end justify-center gap-1 h-full">
                   <div
@@ -117,6 +122,8 @@ export const TrafficBarChart: React.FC<{ data: TrafficPoint[]; accent?: 'amber' 
   accent = 'sky',
 }) => {
   const { t } = useLanguage();
+  const [activeIdx, setActiveIdx] = useState<number | null>(null);
+
   if (data.length === 0) {
     return (
       <div className="h-44 flex items-center justify-center text-sm text-ink-3">
@@ -128,45 +135,78 @@ export const TrafficBarChart: React.FC<{ data: TrafficPoint[]; accent?: 'amber' 
   const maxCount = Math.max(1, ...data.map((d) => d.count));
   const chartLabel =
     accent === 'amber' ? t('dashboard.dailyTrafficTitle') : t('dashboard.trafficChartTitle');
+  const activePoint = activeIdx !== null ? data[activeIdx] : null;
 
   return (
-    <div className="overflow-x-auto pb-1 -mx-1 px-1" role="img" aria-label={chartLabel}>
-      <div
-        className={`h-44 sm:h-48 lg:h-56 flex items-end gap-1.5 sm:gap-2 pt-4 border-b border-line pb-2 ${
-          data.length > 8 ? 'min-w-[430px] sm:min-w-0' : ''
-        }`}
-      >
-        {data.map((d, idx) => {
-          const heightPct = d.count === 0 ? 3 : Math.max(8, Math.round((d.count / maxCount) * 100));
-          return (
-            <div key={d.label} className="flex-1 flex flex-col items-center h-full justify-end group">
-              <span
-                className={`text-xs mb-1 transition ${
-                  d.count > 0
-                    ? 'text-ink-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100'
-                    : 'text-ink-3 opacity-0 group-hover:opacity-100'
-                }`}
-              >
-                {d.count}
-              </span>
+    <div className="space-y-2" role="img" aria-label={chartLabel}>
+      <div className="min-h-4 flex items-center justify-end text-xs">
+        {activePoint ? (
+          <span className="text-ink font-medium lux-nums">
+            {activePoint.label} :{' '}
+            <span className="text-brass font-semibold">{activePoint.count}</span>
+          </span>
+        ) : (
+          <span className="text-ink-3">max {maxCount}</span>
+        )}
+      </div>
+      <div className="overflow-x-auto pb-1 -mx-1 px-1">
+        <div
+          className={`relative h-44 sm:h-48 lg:h-56 flex items-end gap-1.5 sm:gap-2 pt-4 border-b border-line pb-2 ${
+            data.length > 8 ? 'min-w-[430px] sm:min-w-0' : ''
+          }`}
+        >
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-4 bottom-7 flex flex-col justify-between">
+            <span className="border-t border-dashed border-line/60" />
+            <span className="border-t border-dashed border-line/60" />
+            <span className="border-t border-dashed border-line/60" />
+          </div>
+          {data.map((d, idx) => {
+            const heightPct = d.count === 0 ? 3 : Math.max(8, Math.round((d.count / maxCount) * 100));
+            const isSelected = activeIdx === idx;
+            return (
               <div
-                style={{
-                  height: `${heightPct}%`,
-                  '--i': idx,
-                } as React.CSSProperties}
-                className={`lux-bar-grow w-full max-w-[26px] rounded-t-md transition-all ${
-                  d.count === 0
-                    ? 'bg-surface'
-                    : accent === 'amber'
-                    ? 'bg-ink-3/80 group-hover:bg-ink-2'
-                    : 'bg-brass/80 group-hover:bg-brass'
-                }`}
-                title={`${d.label}: ${d.count}`}
-              />
-              <span className="mt-2 text-xs text-ink-3 truncate max-w-full">{d.label}</span>
-            </div>
-          );
-        })}
+                key={d.label}
+                onMouseEnter={() => setActiveIdx(idx)}
+                onMouseLeave={() => setActiveIdx(null)}
+                onClick={() => setActiveIdx(isSelected ? null : idx)}
+                className="relative z-10 flex-1 flex flex-col items-center h-full justify-end group cursor-pointer"
+              >
+                <span
+                  className={`text-xs mb-1 transition lux-nums ${
+                    isSelected
+                      ? 'text-brass font-bold opacity-100'
+                      : d.count > 0
+                      ? 'text-ink-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100'
+                      : 'text-ink-3 opacity-0 group-hover:opacity-100'
+                  }`}
+                >
+                  {d.count}
+                </span>
+                <div
+                  style={{
+                    height: `${heightPct}%`,
+                    '--i': idx,
+                  } as React.CSSProperties}
+                  className={`lux-bar-grow w-full max-w-[26px] rounded-t-md transition-all ${
+                    activeIdx !== null && !isSelected ? 'opacity-45' : ''
+                  } ${
+                    d.count === 0
+                      ? 'bg-surface'
+                      : accent === 'amber'
+                      ? isSelected
+                        ? 'bg-ink'
+                        : 'bg-ink-3/80 group-hover:bg-ink-2'
+                      : isSelected
+                      ? 'bg-brass-hover'
+                      : 'bg-brass/80 group-hover:bg-brass'
+                  }`}
+                  title={`${d.label}: ${d.count}`}
+                />
+                <span className="mt-2 text-xs text-ink-3 truncate max-w-full">{d.label}</span>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

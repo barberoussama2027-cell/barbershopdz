@@ -31,6 +31,7 @@
     "showPassword": "إظهار كلمة المرور",
     "hidePassword": "إخفاء كلمة المرور",
     "signOut": "تسجيل الخروج",
+    "signOutConfirm": "هل تريد حقاً تسجيل الخروج من هذا الجهاز؟",
     "invalidCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة",
     "inactiveAccount": "هذا الحساب معطل. يرجى الاتصال بالمسير.",
     "profileNotFound": "الملف الشخصي غير موجود. تأكد من تنفيذ SQL في Supabase (جدول profiles).",
