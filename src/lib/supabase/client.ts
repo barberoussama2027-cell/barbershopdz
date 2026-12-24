@@ -20,17 +20,3 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
       },
     })
   : null;
-
-/**
- * Client éphémère sans persistance de session : permet au Gérant
- * de créer un compte Coiffeur via signUp() sans être déconnecté de sa propre session.
- */
-export function createEphemeralSupabaseClient(): SupabaseClient | null {
-  if (!isSupabaseConfigured || !supabaseUrl || !supabaseAnonKey) return null;
-  return createClient(supabaseUrl, supabaseAnonKey, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-    },
-  });
-}
