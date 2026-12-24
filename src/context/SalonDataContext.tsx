@@ -13,7 +13,7 @@ import type {
   Service,
   Transaction,
 } from '../types';
-import { createEphemeralSupabaseClient, supabase } from '../lib/supabase/client';
+import { supabase } from '../lib/supabase/client';
 import { fetchAllRows, isMissingTableError } from '../lib/supabase/fetchAll';
 import {
   DEMO_ADVANCES,
@@ -466,22 +466,37 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         return { error: null };
       }
 
-      const ephemeral = createEphemeralSupabaseClient();
-      if (!ephemeral) return { error: 'Supabase non configuré' };
+      if (!supabase) return { error: 'Supabase non configuré' };
+      const { data, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) return { error: sessionError.message };
+      if (!data.session) return { error: 'Reconnectez-vous pour créer un compte coiffeur.' };
 
-      const { error } = await ephemeral.auth.signUp({
-        email: input.email.trim(),
-        password: input.password,
-        options: {
-          data: {
+      let response: Response;
+      try {
+        response = await fetch('/api/admin/create-barber', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${data.session.access_token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
             full_name: input.full_name.trim(),
-            role: 'coiffeur',
+            email: input.email.trim(),
+            password: input.password,
             commission_rate: input.commission_rate,
             station_name: input.station_name.trim(),
-          },
-        },
-      });
-      if (error) return { error: error.message };
+          }),
+        });
+      } catch {
+        return { error: 'Le service de création de comptes est indisponible.' };
+      }
+
+      const result = (await response.json().catch(() => null)) as
+        | { error?: string; ok?: boolean }
+        | null;
+      if (!response.ok || !result?.ok) {
+        return { error: result?.error ?? 'La création du compte a échoué.' };
+      }
       await reloadAll();
       return { error: null };
     },
