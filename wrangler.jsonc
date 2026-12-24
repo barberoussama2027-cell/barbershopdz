@@ -3,6 +3,9 @@
   "name": "barbershopdz",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-23",
+  "vars": {
+    "SUPABASE_URL": "https://hsngzadxeavylgheylbd.supabase.co"
+  },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
