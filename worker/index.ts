@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 interface Env {
   ASSETS: {
@@ -15,6 +15,8 @@ interface CreateBarberInput {
   commission_rate: number;
   station_name: string;
 }
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function json(body: Record<string, unknown>, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -54,7 +56,17 @@ function readInput(value: unknown): CreateBarberInput | null {
   };
 }
 
-async function createBarber(request: Request, env: Env): Promise<Response> {
+interface GerantAuthResult {
+  admin: SupabaseClient;
+  userId: string;
+  body: unknown;
+}
+
+async function requireActiveGerant(
+  request: Request,
+  env: Env,
+  forbiddenMessage: string
+): Promise<GerantAuthResult | Response> {
   if (request.method !== 'POST') {
     return json({ error: 'Méthode non autorisée.' }, 405);
   }
@@ -73,17 +85,15 @@ async function createBarber(request: Request, env: Env): Promise<Response> {
   if (!accessToken) return json({ error: 'Connectez-vous comme gérant.' }, 401);
 
   if (!env.SUPABASE_URL || !env.SUPABASE_SECRET_KEY) {
-    return json({ error: 'Le service de création de comptes n’est pas configuré.' }, 503);
+    return json({ error: 'Le service d’administration des comptes n’est pas configuré.' }, 503);
   }
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return json({ error: 'Les informations du compte sont invalides.' }, 400);
+    return json({ error: 'Les informations envoyées sont invalides.' }, 400);
   }
-  const input = readInput(body);
-  if (!input) return json({ error: 'Vérifiez les informations du coiffeur.' }, 400);
 
   const admin = createClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
     auth: {
@@ -108,10 +118,24 @@ async function createBarber(request: Request, env: Env): Promise<Response> {
     return json({ error: 'Impossible de vérifier les droits du gérant.' }, 503);
   }
   if (profile?.role !== 'gerant' || profile.is_active !== true) {
-    return json({ error: 'Seul un gérant actif peut créer un compte coiffeur.' }, 403);
+    return json({ error: forbiddenMessage }, 403);
   }
 
-  const { error: createError } = await admin.auth.admin.createUser({
+  return { admin, userId: authData.user.id, body };
+}
+
+async function createBarber(request: Request, env: Env): Promise<Response> {
+  const auth = await requireActiveGerant(
+    request,
+    env,
+    'Seul un gérant actif peut créer un compte coiffeur.'
+  );
+  if (auth instanceof Response) return auth;
+
+  const input = readInput(auth.body);
+  if (!input) return json({ error: 'Vérifiez les informations du coiffeur.' }, 400);
+
+  const { error: createError } = await auth.admin.auth.admin.createUser({
     email: input.email,
     password: input.password,
     email_confirm: true,
@@ -137,11 +161,57 @@ async function createBarber(request: Request, env: Env): Promise<Response> {
   return json({ ok: true }, 201);
 }
 
+async function deleteBarber(request: Request, env: Env): Promise<Response> {
+  const auth = await requireActiveGerant(
+    request,
+    env,
+    'Seul un gérant actif peut supprimer un compte coiffeur.'
+  );
+  if (auth instanceof Response) return auth;
+
+  const rawBody = auth.body && typeof auth.body === 'object' ? (auth.body as Record<string, unknown>) : null;
+  const barberId = typeof rawBody?.barber_id === 'string' ? rawBody.barber_id.trim() : '';
+  if (!UUID_REGEX.test(barberId)) {
+    return json({ error: 'Identifiant du coiffeur invalide.' }, 400);
+  }
+
+  if (barberId === auth.userId) {
+    return json({ error: 'Impossible de supprimer le compte du gérant connecté.' }, 400);
+  }
+
+  const { data: targetProfile, error: targetError } = await auth.admin
+    .from('profiles')
+    .select('role')
+    .eq('id', barberId)
+    .maybeSingle();
+
+  if (targetError) {
+    return json({ error: 'Impossible de vérifier le compte à supprimer.' }, 503);
+  }
+  if (targetProfile?.role === 'gerant') {
+    return json({ error: 'Impossible de supprimer un compte gérant.' }, 403);
+  }
+
+  const { error: deleteError } = await auth.admin.auth.admin.deleteUser(barberId);
+  if (deleteError) {
+    const msg = deleteError.message.toLowerCase();
+    if (msg.includes('not found')) {
+      return json({ error: 'Ce compte coiffeur est introuvable.' }, 404);
+    }
+    return json({ error: 'Impossible de supprimer ce compte coiffeur.' }, 400);
+  }
+
+  return json({ ok: true }, 200);
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === '/api/admin/create-barber') {
       return createBarber(request, env);
+    }
+    if (url.pathname === '/api/admin/delete-barber') {
+      return deleteBarber(request, env);
     }
     return env.ASSETS.fetch(request);
   },

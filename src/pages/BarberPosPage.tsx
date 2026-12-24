@@ -9,17 +9,20 @@ import { Toast } from '../components/Toast';
 import { useConfirm } from '../components/ConfirmProvider';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { getBarberPeriodEarnings } from '../lib/periods';
+import { useSalonDayKey } from '../hooks/useSalonDayKey';
+import { formatActionError, useToast } from '../hooks/useToast';
 
 export const BarberPosPage: React.FC = () => {
   const { profile } = useAuth();
   const { services, transactions, advances, recordTransaction, recordAdvance } = useSalonData();
   const { language, t, formatDZD } = useLanguage();
   const confirm = useConfirm();
+  const salonDayKey = useSalonDayKey();
+  const { toast, showToast, showError } = useToast(2800);
 
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [advancing, setAdvancing] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
   const [earningsPeriod, setEarningsPeriod] = useState<'day' | 'week' | 'month'>('day');
 
   const closeConfirmModal = useCallback(() => {
@@ -83,18 +86,19 @@ export const BarberPosPage: React.FC = () => {
       weekCuts: p.week.cuts,
       monthCuts: p.month.cuts,
     };
-  }, [transactions, advances, profile]);
+  }, [transactions, advances, profile, salonDayKey]);
 
   const handleConfirm = async () => {
     if (!selectedService) return;
     setSubmitting(true);
     const res = await recordTransaction(selectedService);
     setSubmitting(false);
-    if (!res.error) {
-      setSelectedService(null);
-      setToast(t('pos.successToast'));
-      setTimeout(() => setToast(null), 2800);
+    if (res.error) {
+      showError(formatActionError(res.error, t('app.actionError'), t('app.networkError')));
+      return;
     }
+    setSelectedService(null);
+    showToast(t('pos.successToast'));
   };
 
   const handleAdvance = async (amount: AdvanceAmount) => {
@@ -105,10 +109,11 @@ export const BarberPosPage: React.FC = () => {
     setAdvancing(true);
     const res = await recordAdvance(amount);
     setAdvancing(false);
-    if (!res.error) {
-      setToast(t('advances.addedToast').replace('{amount}', String(amount)));
-      setTimeout(() => setToast(null), 2800);
+    if (res.error) {
+      showError(formatActionError(res.error, t('app.actionError'), t('app.networkError')));
+      return;
     }
+    showToast(t('advances.addedToast').replace('{amount}', String(amount)));
   };
 
   const commissionRate = profile?.commission_rate ?? 50;
@@ -184,7 +189,7 @@ export const BarberPosPage: React.FC = () => {
         </div>
       </div>
 
-      <Toast message={toast} />
+      <Toast message={toast?.message ?? null} tone={toast?.tone} />
 
       {/* Main Grid: Ergonomically Split on Tablet Landscape & Laptop */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">

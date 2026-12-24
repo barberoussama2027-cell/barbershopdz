@@ -3,9 +3,11 @@ import { Plus, Trash, X, Receipt } from '@phosphor-icons/react';
 import { useSalonData } from '../context/SalonDataContext';
 import { useLanguage } from '../context/LanguageContext';
 import type { Expense, ExpenseCategory, ExpenseType } from '../types';
-import { getLocalDateString } from '../lib/periods';
+import { getSalonDateString } from '../lib/periods';
+import { Toast } from '../components/Toast';
 import { useConfirm } from '../components/ConfirmProvider';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { formatActionError, useToast } from '../hooks/useToast';
 
 const CATEGORIES: ExpenseCategory[] = [
   'loyer',
@@ -27,14 +29,22 @@ export const ExpensesPage: React.FC = () => {
   const [category, setCategory] = useState<ExpenseCategory>('produits');
   const [expenseType, setExpenseType] = useState<ExpenseType>('variable');
   const [amount, setAmount] = useState('');
-  const [expenseDate, setExpenseDate] = useState(() => getLocalDateString());
+  const [expenseDate, setExpenseDate] = useState(() => getSalonDateString());
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const { toast, showError } = useToast();
 
   const closeModal = useCallback(() => {
     if (!saving) setModalOpen(false);
   }, [saving]);
   useEscapeKey(modalOpen, closeModal);
+
+  const openModal = () => {
+    setExpenseDate(getSalonDateString());
+    setErrorMsg(null);
+    setModalOpen(true);
+  };
 
   const totals = useMemo(() => {
     const fixed = expenses
@@ -48,6 +58,7 @@ export const ExpensesPage: React.FC = () => {
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMsg(null);
     const numAmount = Number(amount);
     if (!title.trim() || Number.isNaN(numAmount) || numAmount < 0) return;
 
@@ -61,12 +72,14 @@ export const ExpensesPage: React.FC = () => {
       notes,
     });
     setSaving(false);
-    if (!res.error) {
-      setTitle('');
-      setAmount('');
-      setNotes('');
-      setModalOpen(false);
+    if (res.error) {
+      setErrorMsg(formatActionError(res.error, t('app.actionError'), t('app.networkError')));
+      return;
     }
+    setTitle('');
+    setAmount('');
+    setNotes('');
+    setModalOpen(false);
   };
 
   const handleDelete = async (expense: Expense) => {
@@ -76,7 +89,10 @@ export const ExpensesPage: React.FC = () => {
       confirmLabel: t('app.delete'),
     });
     if (!accepted) return;
-    await deleteExpense(expense.id);
+    const res = await deleteExpense(expense.id);
+    if (res.error) {
+      showError(formatActionError(res.error, t('app.actionError'), t('app.networkError')));
+    }
   };
 
   return (
@@ -89,13 +105,15 @@ export const ExpensesPage: React.FC = () => {
           <p className="text-sm text-ink-3 mt-1">{t('expenses.subtitle')}</p>
         </div>
         <button
-          onClick={() => setModalOpen(true)}
+          onClick={openModal}
           className="lux-btn inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-brass hover:bg-brass-hover text-brass-ink font-bold text-sm transition cursor-pointer self-start"
         >
           <Plus weight="bold" className="w-4 h-4" />
           <span>{t('expenses.addExpense')}</span>
         </button>
       </div>
+
+      <Toast message={toast?.message ?? null} tone={toast?.tone} />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="rounded-2xl bg-surface-2 border border-line p-5">
@@ -282,6 +300,15 @@ export const ExpensesPage: React.FC = () => {
                   className="w-full bg-surface border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink outline-none"
                 />
               </div>
+
+              {errorMsg && (
+                <div
+                  role="alert"
+                  className="rounded-control bg-danger-soft border border-danger-line px-3 py-2 text-xs text-danger"
+                >
+                  {errorMsg}
+                </div>
+              )}
 
               <div className="flex gap-2 pt-2">
                 <button

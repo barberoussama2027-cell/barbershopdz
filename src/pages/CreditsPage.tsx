@@ -14,8 +14,10 @@ import { useSalonData } from '../context/SalonDataContext';
 import { useLanguage } from '../context/LanguageContext';
 import type { Credit } from '../types';
 import { getLocalDateString } from '../lib/periods';
+import { Toast } from '../components/Toast';
 import { useConfirm } from '../components/ConfirmProvider';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { formatActionError, useToast } from '../hooks/useToast';
 
 type CreditStatusFilter = 'all' | 'pending' | 'paid';
 
@@ -24,6 +26,7 @@ export const CreditsPage: React.FC = () => {
     useSalonData();
   const { language, t, formatDZD } = useLanguage();
   const confirm = useConfirm();
+  const { toast, showError } = useToast();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [dateFilter, setDateFilter] = useState('');
@@ -115,6 +118,13 @@ export const CreditsPage: React.FC = () => {
     setModalOpen(false);
   };
 
+  const handleTogglePaid = async (credit: Credit) => {
+    const res = await toggleCreditPaid(credit);
+    if (res.error) {
+      showError(formatActionError(res.error, t('app.actionError'), t('app.networkError')));
+    }
+  };
+
   const handleDelete = async (credit: Credit) => {
     const accepted = await confirm({
       message: `${t('credits.deleteConfirm')} (${credit.client_name})`,
@@ -122,11 +132,15 @@ export const CreditsPage: React.FC = () => {
       confirmLabel: t('app.delete'),
     });
     if (!accepted) return;
-    await deleteCredit(credit.id);
+    const res = await deleteCredit(credit.id);
+    if (res.error) {
+      showError(formatActionError(res.error, t('app.actionError'), t('app.networkError')));
+    }
   };
 
   return (
     <div className="space-y-6">
+      <Toast message={toast?.message ?? null} tone={toast?.tone} />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -291,7 +305,7 @@ export const CreditsPage: React.FC = () => {
                 </span>
 
                 <button
-                  onClick={() => void toggleCreditPaid(credit)}
+                  onClick={() => void handleTogglePaid(credit)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                     credit.is_paid
                       ? 'bg-surface hover:bg-line-strong text-ink-2'

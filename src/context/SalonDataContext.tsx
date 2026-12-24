@@ -568,19 +568,49 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
 
       if (!supabase) return { error: 'Supabase non configuré' };
+      if (profile?.id === id) {
+        return { error: 'Impossible de supprimer le compte du gérant connecté.' };
+      }
 
-      // 1. Tenter la suppression complète via la fonction RPC (supprime transactions + profil + auth.users)
-      const { error: rpcErr } = await supabase.rpc('delete_barber_account', {
-        barber_id_to_delete: id,
-      });
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) return { error: sessionError.message };
+      if (!sessionData.session) {
+        return { error: 'Reconnectez-vous pour supprimer un compte coiffeur.' };
+      }
 
-      if (rpcErr) {
-        // Fallback standard : suppression explicite des transactions puis du profil
-        const { error: txErr } = await supabase.from('transactions').delete().eq('barber_id', id);
-        if (txErr) return { error: txErr.message };
+      // 1. Suppression serveur via le Worker (supprime auth.users et cascade sur profiles/transactions/acomptes)
+      let deleted = false;
+      let workerUnavailable = false;
+      try {
+        const response = await fetch('/api/admin/delete-barber', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${sessionData.session.access_token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ barber_id: id }),
+        });
+        const result = (await response.json().catch(() => null)) as
+          | { error?: string; ok?: boolean }
+          | null;
 
-        const { error: profErr } = await supabase.from('profiles').delete().eq('id', id);
-        if (profErr) return { error: profErr.message };
+        if (response.ok && result?.ok) {
+          deleted = true;
+        } else if (response.status >= 500 || (response.status === 404 && !result)) {
+          workerUnavailable = true;
+        } else {
+          return { error: result?.error ?? 'La suppression du compte a échoué.' };
+        }
+      } catch {
+        workerUnavailable = true;
+      }
+
+      // 2. Fallback uniquement via RPC serveur atomique (supprime transactions + profil + auth.users)
+      if (!deleted && workerUnavailable) {
+        const { error: rpcErr } = await supabase.rpc('delete_barber_account', {
+          barber_id_to_delete: id,
+        });
+        if (rpcErr) return { error: rpcErr.message };
       }
 
       setProfiles((prev) => prev.filter((p) => p.id !== id));
@@ -589,9 +619,15 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setExpenses((prev) =>
         prev.map((exp) => (exp.created_by === id ? { ...exp, created_by: null } : exp))
       );
+      setCredits((prev) =>
+        prev.map((crd) => (crd.created_by === id ? { ...crd, created_by: null } : crd))
+      );
+      setAppointments((prev) =>
+        prev.map((apt) => (apt.created_by === id ? { ...apt, created_by: null } : apt))
+      );
       return { error: null };
     },
-    [isDemoMode]
+    [isDemoMode, profile?.id]
   );
 
   const addExpense = useCallback(

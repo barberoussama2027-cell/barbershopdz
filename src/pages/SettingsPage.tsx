@@ -6,14 +6,15 @@ import type { Service } from '../types';
 import { Toast } from '../components/Toast';
 import { useConfirm } from '../components/ConfirmProvider';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { formatActionError, useToast } from '../hooks/useToast';
 
 export const SettingsPage: React.FC = () => {
   const { salonSettings, services, updateSalonName, saveService, deleteService } = useSalonData();
   const { language, t, formatDZD } = useLanguage();
   const confirm = useConfirm();
+  const { toast, showToast, showError } = useToast();
 
   const [salonName, setSalonName] = useState(salonSettings.salon_name);
-  const [toast, setToast] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -29,11 +30,6 @@ export const SettingsPage: React.FC = () => {
     setSalonName(salonSettings.salon_name);
   }, [salonSettings.salon_name]);
 
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 3000);
-  };
-
   const closeModal = useCallback(() => {
     if (!saving) setModalOpen(false);
   }, [saving]);
@@ -43,7 +39,11 @@ export const SettingsPage: React.FC = () => {
     e.preventDefault();
     if (!salonName.trim()) return;
     const res = await updateSalonName(salonName);
-    if (!res.error) showToast(t('settings.salonNameSaved'));
+    if (res.error) {
+      showError(formatActionError(res.error, t('app.actionError'), t('app.networkError')));
+      return;
+    }
+    showToast(t('settings.salonNameSaved'));
   };
 
   const openCreate = () => {
@@ -81,10 +81,12 @@ export const SettingsPage: React.FC = () => {
       is_active: isActive,
     });
     setSaving(false);
-    if (!res.error) {
-      setModalOpen(false);
-      showToast(t('settings.serviceSaved'));
+    if (res.error) {
+      showError(formatActionError(res.error, t('app.actionError'), t('app.networkError')));
+      return;
     }
+    setModalOpen(false);
+    showToast(t('settings.serviceSaved'));
   };
 
   const handleDeleteService = async (service: Service) => {
@@ -95,7 +97,11 @@ export const SettingsPage: React.FC = () => {
     });
     if (!accepted) return;
     const res = await deleteService(service.id);
-    if (!res.error) showToast(t('settings.serviceDeleted'));
+    if (res.error) {
+      showError(formatActionError(res.error, t('app.actionError'), t('app.networkError')));
+      return;
+    }
+    showToast(t('settings.serviceDeleted'));
   };
 
   return (
@@ -107,7 +113,7 @@ export const SettingsPage: React.FC = () => {
         <p className="text-sm text-ink-3 mt-1">{t('settings.subtitle')}</p>
       </div>
 
-      <Toast message={toast} />
+      <Toast message={toast?.message ?? null} tone={toast?.tone} />
 
       {/* Salon Identity */}
       <form
