@@ -60,7 +60,7 @@ async function createBarber(request: Request, env: Env): Promise<Response> {
   }
 
   const origin = request.headers.get('Origin');
-  if (origin && origin !== new URL(request.url).origin) {
+  if (!origin || origin !== new URL(request.url).origin) {
     return json({ error: 'Requête refusée.' }, 403);
   }
 

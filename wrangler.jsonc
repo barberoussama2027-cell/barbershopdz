@@ -6,6 +6,9 @@
   "vars": {
     "SUPABASE_URL": "https://hsngzadxeavylgheylbd.supabase.co"
   },
+  "secrets": {
+    "required": ["SUPABASE_SECRET_KEY"]
+  },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
