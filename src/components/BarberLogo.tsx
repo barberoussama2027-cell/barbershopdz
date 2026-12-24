@@ -20,7 +20,7 @@ export const BarberLogo: React.FC<BarberLogoProps> = ({
 
   return (
     <div
-      className={`lux-seal ${animated ? 'lux-seal-animated' : ''} ${dimensions} bg-white border-2 border-[#3B82F6]/60 shadow-[0_4px_14px_rgba(0,0,0,0.4)] p-0.5 flex items-center justify-center shrink-0 select-none overflow-hidden ${className}`}
+      className={`lux-seal ${animated ? 'lux-seal-animated' : ''} ${dimensions} bg-ink border-2 border-brass/60 shadow-[0_4px_14px_rgba(0,0,0,0.4)] p-0.5 flex items-center justify-center shrink-0 select-none overflow-hidden ${className}`}
     >
       <img
         src="/barber-logo.png"

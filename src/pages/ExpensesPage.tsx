@@ -65,14 +65,14 @@ export const ExpensesPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#F8FAFC]">
+          <h2 className="font-display text-2xl sm:text-3xl font-bold text-ink">
             {t('expenses.title')}
           </h2>
-          <p className="text-sm text-[#64748B] mt-1">{t('expenses.subtitle')}</p>
+          <p className="text-sm text-ink-3 mt-1">{t('expenses.subtitle')}</p>
         </div>
         <button
           onClick={() => setModalOpen(true)}
-          className="lux-btn inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-[#2563EB] hover:bg-[#3B82F6] text-[#F8FAFC] font-bold text-sm transition cursor-pointer self-start"
+          className="lux-btn inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-brass hover:bg-brass-hover text-brass-ink font-bold text-sm transition cursor-pointer self-start"
         >
           <Plus weight="bold" className="w-4 h-4" />
           <span>{t('expenses.addExpense')}</span>
@@ -80,42 +80,42 @@ export const ExpensesPage: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-2xl bg-[#181B23] border border-[#262B38] p-5">
-          <p className="text-xs font-semibold text-[#64748B]">{t('dashboard.totalExpenses')}</p>
-          <p className="text-2xl font-bold text-[#FB7185] mt-2">{formatDZD(totals.total)}</p>
+        <div className="rounded-2xl bg-surface-2 border border-line p-5">
+          <p className="text-xs font-semibold text-ink-3">{t('dashboard.totalExpenses')}</p>
+          <p className="text-2xl font-bold text-danger mt-2">{formatDZD(totals.total)}</p>
         </div>
-        <div className="rounded-2xl bg-[#181B23] border border-[#262B38] p-5">
-          <p className="text-xs font-semibold text-[#64748B]">{t('expenses.totalFixed')}</p>
-          <p className="text-2xl font-bold text-[#F8FAFC] mt-2">{formatDZD(totals.fixed)}</p>
+        <div className="rounded-2xl bg-surface-2 border border-line p-5">
+          <p className="text-xs font-semibold text-ink-3">{t('expenses.totalFixed')}</p>
+          <p className="text-2xl font-bold text-ink mt-2">{formatDZD(totals.fixed)}</p>
         </div>
-        <div className="rounded-2xl bg-[#181B23] border border-[#262B38] p-5">
-          <p className="text-xs font-semibold text-[#64748B]">{t('expenses.totalVariable')}</p>
-          <p className="text-2xl font-bold text-[#3B82F6] mt-2">{formatDZD(totals.variable)}</p>
+        <div className="rounded-2xl bg-surface-2 border border-line p-5">
+          <p className="text-xs font-semibold text-ink-3">{t('expenses.totalVariable')}</p>
+          <p className="text-2xl font-bold text-brass mt-2">{formatDZD(totals.variable)}</p>
         </div>
       </div>
 
-      <div className="rounded-2xl bg-[#181B23] border border-[#262B38] overflow-hidden">
-        <div className="divide-y divide-[#262B38]">
+      <div className="rounded-2xl bg-surface-2 border border-line overflow-hidden">
+        <div className="divide-y divide-line">
           {expenses.map((exp) => (
             <div
               key={exp.id}
-              className="flex items-center justify-between gap-4 p-4 hover:bg-[#13161D] transition"
+              className="flex items-center justify-between gap-4 p-4 hover:bg-surface transition"
             >
               <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-[#27131A] text-[#FB7185] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-danger-soft text-danger flex items-center justify-center shrink-0">
                   <Receipt weight="regular" className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <p className="font-semibold text-sm text-[#F8FAFC] truncate">{exp.title}</p>
-                  <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-[#64748B]">
-                    <span className="px-2 py-0.5 rounded-md bg-[#13161D] text-[#CBD5E1]">
+                  <p className="font-semibold text-sm text-ink truncate">{exp.title}</p>
+                  <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-ink-3">
+                    <span className="px-2 py-0.5 rounded-md bg-surface text-ink-2">
                       {t(`expenses.categories.${exp.category}`)}
                     </span>
                     <span
                       className={`px-2 py-0.5 rounded-md ${
                         exp.expense_type === 'fixe'
-                          ? 'bg-[#131E33] text-[#38BDF8]'
-                          : 'bg-[#13161D] text-[#3B82F6]'
+                          ? 'bg-info/10 text-info'
+                          : 'bg-surface text-brass'
                       }`}
                     >
                       {exp.expense_type === 'fixe' ? t('expenses.fixed') : t('expenses.variable')}
@@ -126,7 +126,7 @@ export const ExpensesPage: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-3 shrink-0">
-                <span className="font-bold text-[#FB7185] text-sm sm:text-base">
+                <span className="font-bold text-danger text-sm sm:text-base">
                   -{formatDZD(exp.amount)}
                 </span>
                 <button
@@ -140,19 +140,19 @@ export const ExpensesPage: React.FC = () => {
             </div>
           ))}
           {expenses.length === 0 && (
-            <p className="text-center text-sm text-[#64748B] py-10">{t('app.noData')}</p>
+            <p className="text-center text-sm text-ink-3 py-10">{t('app.noData')}</p>
           )}
         </div>
       </div>
 
       {modalOpen && (
         <div className="lux-modal-backdrop fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-4">
-          <div className="lux-modal-panel w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-[#181B23] border border-[#262B38] p-6 shadow-xl">
+          <div className="lux-modal-panel w-full max-w-md max-h-[90vh] overflow-y-auto rounded-modal bg-surface-2 border border-line p-6 shadow-xl">
             <div className="flex items-center justify-between mb-5">
-              <h3 className="font-bold text-lg text-[#F8FAFC]">{t('expenses.addExpense')}</h3>
+              <h3 className="font-bold text-lg text-ink">{t('expenses.addExpense')}</h3>
               <button
                 onClick={() => setModalOpen(false)}
-                className="p-1.5 rounded-lg text-[#64748B] hover:text-[#F8FAFC] hover:bg-[#13161D] cursor-pointer"
+                className="p-1.5 rounded-lg text-ink-3 hover:text-ink hover:bg-surface cursor-pointer"
               >
                 <X weight="bold" className="w-5 h-5" />
               </button>
@@ -160,7 +160,7 @@ export const ExpensesPage: React.FC = () => {
 
             <form onSubmit={(e) => void handleAdd(e)} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
+                <label className="block text-xs font-semibold text-ink-2 mb-1">
                   {t('expenses.expenseTitle')}
                 </label>
                 <input
@@ -169,19 +169,19 @@ export const ExpensesPage: React.FC = () => {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder={t('expenses.expenseTitlePlaceholder')}
-                  className="w-full bg-[#13161D] border border-[#262B38] focus:border-[#3B82F6] rounded-xl px-3.5 py-2.5 text-sm text-[#F8FAFC] outline-none"
+                  className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
+                  <label className="block text-xs font-semibold text-ink-2 mb-1">
                     {t('expenses.category')}
                   </label>
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
-                    className="w-full bg-[#13161D] border border-[#262B38] focus:border-[#3B82F6] rounded-xl px-3 py-2.5 text-sm text-[#F8FAFC] outline-none"
+                    className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3 py-2.5 text-sm text-ink outline-none"
                   >
                     {CATEGORIES.map((c) => (
                       <option key={c} value={c}>
@@ -191,13 +191,13 @@ export const ExpensesPage: React.FC = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
+                  <label className="block text-xs font-semibold text-ink-2 mb-1">
                     {t('expenses.type')}
                   </label>
                   <select
                     value={expenseType}
                     onChange={(e) => setExpenseType(e.target.value as ExpenseType)}
-                    className="w-full bg-[#13161D] border border-[#262B38] focus:border-[#3B82F6] rounded-xl px-3 py-2.5 text-sm text-[#F8FAFC] outline-none"
+                    className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3 py-2.5 text-sm text-ink outline-none"
                   >
                     <option value="variable">{t('expenses.variable')}</option>
                     <option value="fixe">{t('expenses.fixed')}</option>
@@ -207,7 +207,7 @@ export const ExpensesPage: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
+                  <label className="block text-xs font-semibold text-ink-2 mb-1">
                     {t('expenses.amount')}
                   </label>
                   <input
@@ -216,11 +216,11 @@ export const ExpensesPage: React.FC = () => {
                     required
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
-                    className="w-full bg-[#13161D] border border-[#262B38] focus:border-[#3B82F6] rounded-xl px-3.5 py-2.5 text-sm text-[#F8FAFC] outline-none"
+                    className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
+                  <label className="block text-xs font-semibold text-ink-2 mb-1">
                     {t('app.date')}
                   </label>
                   <input
@@ -228,20 +228,20 @@ export const ExpensesPage: React.FC = () => {
                     required
                     value={expenseDate}
                     onChange={(e) => setExpenseDate(e.target.value)}
-                    className="w-full bg-[#13161D] border border-[#262B38] focus:border-[#3B82F6] rounded-xl px-3.5 py-2.5 text-sm text-[#F8FAFC] outline-none"
+                    className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
+                <label className="block text-xs font-semibold text-ink-2 mb-1">
                   {t('expenses.notes')}
                 </label>
                 <input
                   type="text"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full bg-[#13161D] border border-[#262B38] focus:border-[#3B82F6] rounded-xl px-3.5 py-2.5 text-sm text-[#F8FAFC] outline-none"
+                  className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
                 />
               </div>
 
@@ -256,7 +256,7 @@ export const ExpensesPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="lux-btn flex-1 py-2.5 bg-[#2563EB] hover:bg-[#3B82F6] text-[#F8FAFC] text-sm font-bold cursor-pointer disabled:opacity-60"
+                  className="lux-btn flex-1 py-2.5 bg-brass hover:bg-brass-hover text-brass-ink text-sm font-bold cursor-pointer disabled:opacity-60"
                 >
                   {t('app.save')}
                 </button>

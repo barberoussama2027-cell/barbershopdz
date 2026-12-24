@@ -78,14 +78,14 @@ export const SettingsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#F8FAFC]">
+        <h2 className="font-display text-2xl sm:text-3xl font-bold text-ink">
           {t('settings.title')}
         </h2>
-        <p className="text-sm text-[#64748B] mt-1">{t('settings.subtitle')}</p>
+        <p className="text-sm text-ink-3 mt-1">{t('settings.subtitle')}</p>
       </div>
 
       {toast && (
-        <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-[#0D231E] border border-[#1B4B3E] text-[#34D399] text-sm">
+        <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-success-soft border border-success-line text-success text-sm">
           <CheckCircle weight="fill" className="w-4 h-4" />
           <span>{toast}</span>
         </div>
@@ -94,10 +94,10 @@ export const SettingsPage: React.FC = () => {
       {/* Salon Identity */}
       <form
         onSubmit={(e) => void handleSaveSalon(e)}
-        className="rounded-2xl bg-[#181B23] border border-[#262B38] p-5 sm:p-6 space-y-4"
+        className="rounded-2xl bg-surface-2 border border-line p-5 sm:p-6 space-y-4"
       >
-        <div className="flex items-center gap-2.5 text-[#F8FAFC] font-semibold">
-          <Storefront weight="regular" className="w-5 h-5 text-[#3B82F6]" />
+        <div className="flex items-center gap-2.5 text-ink font-semibold">
+          <Storefront weight="regular" className="w-5 h-5 text-brass" />
           <h3>{t('settings.salonInfo')}</h3>
         </div>
         <div className="flex flex-col sm:flex-row gap-3">
@@ -107,11 +107,11 @@ export const SettingsPage: React.FC = () => {
             value={salonName}
             onChange={(e) => setSalonName(e.target.value)}
             placeholder={t('settings.salonName')}
-            className="flex-1 bg-[#13161D] border border-[#262B38] focus:border-[#3B82F6] rounded-xl px-4 py-2.5 text-sm text-[#F8FAFC] outline-none"
+            className="flex-1 bg-surface border border-line focus:border-brass rounded-xl px-4 py-2.5 text-sm text-ink outline-none"
           />
           <button
             type="submit"
-            className="lux-btn px-6 py-2.5 bg-[#2563EB] hover:bg-[#3B82F6] text-[#F8FAFC] font-bold text-sm cursor-pointer"
+            className="lux-btn px-6 py-2.5 bg-brass hover:bg-brass-hover text-brass-ink font-bold text-sm cursor-pointer"
           >
             {t('app.save')}
           </button>
@@ -119,15 +119,15 @@ export const SettingsPage: React.FC = () => {
       </form>
 
       {/* Services Catalog */}
-      <div className="rounded-2xl bg-[#181B23] border border-[#262B38] p-5 sm:p-6 space-y-4">
+      <div className="rounded-2xl bg-surface-2 border border-line p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex items-center gap-2.5 text-[#F8FAFC] font-semibold">
-            <Scissors weight="regular" className="w-5 h-5 text-[#3B82F6]" />
+          <div className="flex items-center gap-2.5 text-ink font-semibold">
+            <Scissors weight="regular" className="w-5 h-5 text-brass" />
             <h3>{t('settings.servicesTitle')}</h3>
           </div>
           <button
             onClick={openCreate}
-            className="lux-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#3B82F6] text-[#F8FAFC] font-bold text-xs sm:text-sm transition cursor-pointer self-start"
+            className="lux-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brass hover:bg-brass-hover text-brass-ink font-bold text-xs sm:text-sm transition cursor-pointer self-start"
           >
             <Plus weight="bold" className="w-4 h-4" />
             <span>{t('settings.addService')}</span>
@@ -138,20 +138,20 @@ export const SettingsPage: React.FC = () => {
           {services.map((s) => (
             <div
               key={s.id}
-              className={`flex items-center justify-between p-4 rounded-xl bg-[#13161D] border ${
-                s.is_active ? 'border-[#262B38]' : 'border-[#5B1D2D] opacity-65'
+              className={`flex items-center justify-between p-4 rounded-xl bg-surface border ${
+                s.is_active ? 'border-line' : 'border-danger-line opacity-65'
               }`}
             >
               <div className="min-w-0">
-                <p className="font-semibold text-[#F8FAFC] truncate">
+                <p className="font-semibold text-ink truncate">
                   {language === 'ar' ? s.name_ar : s.name_fr}
                 </p>
-                <p className="text-xs text-[#64748B] mt-0.5">
+                <p className="text-xs text-ink-3 mt-0.5">
                   {language === 'ar' ? s.name_fr : s.name_ar} • {s.duration_min} min
                 </p>
               </div>
               <div className="flex items-center gap-3 shrink-0 ms-3">
-                <span className="font-bold text-[#3B82F6] text-sm">{formatDZD(s.price)}</span>
+                <span className="font-bold text-brass text-sm">{formatDZD(s.price)}</span>
                 <button
                   onClick={() => openEdit(s)}
                   className="lux-btn-secondary p-2 cursor-pointer"
@@ -172,14 +172,14 @@ export const SettingsPage: React.FC = () => {
 
       {modalOpen && (
         <div className="lux-modal-backdrop fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-4">
-          <div className="lux-modal-panel w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-[#181B23] border border-[#262B38] p-6 shadow-xl">
+          <div className="lux-modal-panel w-full max-w-md max-h-[90vh] overflow-y-auto rounded-modal bg-surface-2 border border-line p-6 shadow-xl">
             <div className="flex items-center justify-between mb-5">
-              <h3 className="font-bold text-lg text-[#F8FAFC]">
+              <h3 className="font-bold text-lg text-ink">
                 {editing ? t('settings.editService') : t('settings.addService')}
               </h3>
               <button
                 onClick={() => setModalOpen(false)}
-                className="p-1.5 rounded-lg text-[#64748B] hover:text-[#F8FAFC] hover:bg-[#13161D] cursor-pointer"
+                className="p-1.5 rounded-lg text-ink-3 hover:text-ink hover:bg-surface cursor-pointer"
               >
                 <X weight="bold" className="w-5 h-5" />
               </button>
@@ -187,7 +187,7 @@ export const SettingsPage: React.FC = () => {
 
             <form onSubmit={(e) => void handleSaveService(e)} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
+                <label className="block text-xs font-semibold text-ink-2 mb-1">
                   {t('settings.serviceNameFr')}
                 </label>
                 <input
@@ -195,11 +195,11 @@ export const SettingsPage: React.FC = () => {
                   required
                   value={nameFr}
                   onChange={(e) => setNameFr(e.target.value)}
-                  className="w-full bg-[#13161D] border border-[#262B38] focus:border-[#3B82F6] rounded-xl px-3.5 py-2.5 text-sm text-[#F8FAFC] outline-none"
+                  className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
+                <label className="block text-xs font-semibold text-ink-2 mb-1">
                   {t('settings.serviceNameAr')}
                 </label>
                 <input
@@ -208,13 +208,13 @@ export const SettingsPage: React.FC = () => {
                   dir="rtl"
                   value={nameAr}
                   onChange={(e) => setNameAr(e.target.value)}
-                  className="w-full bg-[#13161D] border border-[#262B38] focus:border-[#3B82F6] rounded-xl px-3.5 py-2.5 text-sm text-[#F8FAFC] outline-none"
+                  className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
+                  <label className="block text-xs font-semibold text-ink-2 mb-1">
                     {t('settings.price')}
                   </label>
                   <input
@@ -223,11 +223,11 @@ export const SettingsPage: React.FC = () => {
                     required
                     value={price}
                     onChange={(e) => setPrice(e.target.value)}
-                    className="w-full bg-[#13161D] border border-[#262B38] focus:border-[#3B82F6] rounded-xl px-3.5 py-2.5 text-sm text-[#F8FAFC] outline-none"
+                    className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#CBD5E1] mb-1">
+                  <label className="block text-xs font-semibold text-ink-2 mb-1">
                     {t('settings.duration')}
                   </label>
                   <input
@@ -236,17 +236,17 @@ export const SettingsPage: React.FC = () => {
                     required
                     value={duration}
                     onChange={(e) => setDuration(e.target.value)}
-                    className="w-full bg-[#13161D] border border-[#262B38] focus:border-[#3B82F6] rounded-xl px-3.5 py-2.5 text-sm text-[#F8FAFC] outline-none"
+                    className="w-full bg-surface border border-line focus:border-brass rounded-xl px-3.5 py-2.5 text-sm text-ink outline-none"
                   />
                 </div>
               </div>
 
-              <label className="flex items-center gap-2.5 text-sm text-[#CBD5E1] cursor-pointer">
+              <label className="flex items-center gap-2.5 text-sm text-ink-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={isActive}
                   onChange={(e) => setIsActive(e.target.checked)}
-                  className="rounded accent-[#3B82F6] w-4 h-4"
+                  className="rounded accent-brass w-4 h-4"
                 />
                 <span>{t('app.active')}</span>
               </label>
@@ -261,7 +261,7 @@ export const SettingsPage: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="lux-btn flex-1 py-2.5 bg-[#2563EB] hover:bg-[#3B82F6] text-[#F8FAFC] text-sm font-bold cursor-pointer"
+                  className="lux-btn flex-1 py-2.5 bg-brass hover:bg-brass-hover text-brass-ink text-sm font-bold cursor-pointer"
                 >
                   {t('app.save')}
                 </button>

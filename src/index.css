@@ -1,12 +1,11 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   Jetons de design (Lot 0)
+   Jetons de design
    Source unique pour les couleurs, les arrondis, les ombres et les polices.
    Tailwind génère aussi les utilitaires correspondants :
    bg-surface, bg-surface-2, text-ink-2, border-line, rounded-card,
    rounded-control, shadow-card, shadow-accent, font-serif, etc.
-   Les écrans migrent progressivement vers ces jetons au Lot 1.
    ========================================================================== */
 @theme static {
   /* Fonds */
@@ -49,9 +48,9 @@
   --shadow-card: inset 0 1px 0 0 rgba(255, 255, 255, 0.03), 0 8px 24px -12px rgba(0, 0, 0, 0.55);
   --shadow-accent: 0 10px 28px -12px rgba(200, 161, 90, 0.45);
 
-  /* Polices et courbe d'animation (conservées jusqu'à la migration typographique) */
+  /* Polices et courbe d'animation */
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  --font-serif: 'Playfair Display', Georgia, serif;
+  --font-serif: 'Fraunces', 'Playfair Display', Georgia, serif;
   --font-arabic: 'Cairo', system-ui, -apple-system, sans-serif;
   --ease-lux: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -84,67 +83,32 @@
   }
 }
 
-@keyframes bgCurvesDriftA {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(-1.8%, 1.2%, 0) scale(1.025);
-  }
-  100% {
-    transform: translate3d(1.2%, -1%, 0) scale(1);
-  }
-}
-
-@keyframes bgCurvesDriftB {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(1.6%, -1.4%, 0) scale(1.02);
-  }
-  100% {
-    transform: translate3d(-1.2%, 1%, 0) scale(1);
-  }
-}
-
-@keyframes bgCurveFlow {
-  0% {
-    stroke-dashoffset: 0;
-  }
-  100% {
-    stroke-dashoffset: -1200;
-  }
-}
-
-.bg-curves-a {
-  will-change: transform;
-  animation: bgCurvesDriftA 26s ease-in-out infinite alternate;
-}
-
-.bg-curves-b {
-  will-change: transform;
-  animation: bgCurvesDriftB 34s ease-in-out infinite alternate;
-}
-
-.bg-curve-pulse {
-  stroke-dasharray: 220 980;
-  animation: bgCurveFlow 22s linear infinite;
+/* Texture fixe inspirée des rayures de poteau de barbier, sans animation */
+.atelier-stripes {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 28px,
+    rgba(200, 161, 90, 0.9) 28px 31px,
+    transparent 31px 48px,
+    rgba(247, 241, 232, 0.35) 48px 50px
+  );
 }
 
 .font-display {
   font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  letter-spacing: -0.012em;
 }
 
 html[dir="rtl"] .font-display {
   font-family: var(--font-arabic);
+  letter-spacing: 0;
 }
 
-/* Fond des cartes qui ressortent du fond de page.
-   Couleur historique conservée jusqu'à la migration de palette (Lot 1). */
+/* Cartes posées au-dessus des surfaces standard */
 .surface-card {
-  background-color: #181b23;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.35);
+  background-color: var(--color-surface-2);
+  box-shadow: var(--shadow-card);
 }
 
 .lux-nums {
@@ -301,8 +265,8 @@ html[dir="rtl"] .font-display {
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(59, 130, 246, 0.22),
-    rgba(248, 250, 252, 0.14),
+    rgba(200, 161, 90, 0.3),
+    rgba(247, 241, 232, 0.16),
     transparent
   );
   transform: translateX(-140%) skewX(-22deg);
@@ -316,10 +280,10 @@ html[dir="rtl"] .font-display {
 
 @media (hover: hover) and (pointer: fine) {
   .lux-seal:hover {
-    border-color: rgba(59, 130, 246, 0.75);
+    border-color: rgba(200, 161, 90, 0.8);
     box-shadow:
       inset 0 1px 0 0 rgba(255, 255, 255, 0.1),
-      0 0 16px -4px rgba(59, 130, 246, 0.35);
+      0 0 18px -4px rgba(200, 161, 90, 0.4);
   }
   .lux-seal:hover::before {
     animation: luxSealSheenOnce 780ms var(--ease-lux) forwards;
@@ -328,7 +292,7 @@ html[dir="rtl"] .font-display {
 
 .lux-seal:active {
   transform: scale(0.94);
-  border-color: rgba(52, 211, 153, 0.85);
+  border-color: rgba(76, 195, 138, 0.85);
   transition-duration: 90ms;
 }
 
@@ -348,22 +312,24 @@ html[dir="rtl"] .font-display {
 
 @media (hover: hover) and (pointer: fine) {
   .lux-card:hover {
-    border-color: #363D4F;
+    border-color: var(--color-line-strong);
   }
 }
 
 .lux-card-tap:active {
   transform: scale(0.985);
-  border-color: #3B82F6;
+  border-color: var(--color-brass);
   transition-duration: 90ms;
 }
 
-/* Bouton principal */
+/* Bouton principal (fond laiton et texte encre fournis par les classes) */
 .lux-btn {
   position: relative;
   overflow: hidden;
   border-radius: var(--radius-control);
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+  box-shadow:
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
+    0 8px 18px -10px rgba(200, 161, 90, 0.55);
   transition:
     background-color 160ms var(--ease-lux),
     transform 120ms var(--ease-lux),
@@ -377,9 +343,9 @@ html[dir="rtl"] .font-display {
 
 .lux-btn-secondary {
   border-radius: var(--radius-control);
-  background-color: #1E222D;
-  border: 1px solid #2D3343;
-  color: #F8FAFC;
+  background-color: var(--color-surface-2);
+  border: 1px solid var(--color-line);
+  color: var(--color-ink);
   transition:
     border-color 160ms var(--ease-lux),
     background-color 160ms var(--ease-lux),
@@ -389,14 +355,14 @@ html[dir="rtl"] .font-display {
 
 @media (hover: hover) and (pointer: fine) {
   .lux-btn-secondary:hover {
-    background-color: #262B38;
-    border-color: #3B82F6;
+    background-color: var(--color-surface-3);
+    border-color: var(--color-brass);
   }
 }
 
 .lux-btn-secondary:active {
   transform: scale(0.975);
-  border-color: #60A5FA;
+  border-color: var(--color-brass-hover);
   transition-duration: 80ms;
 }
 
@@ -404,8 +370,8 @@ html[dir="rtl"] .font-display {
 .lux-btn-danger {
   border-radius: var(--radius-control);
   background-color: transparent;
-  border: 1px solid #262B38;
-  color: #94A3B8;
+  border: 1px solid var(--color-line);
+  color: var(--color-ink-2);
   transition:
     color 160ms var(--ease-lux),
     background-color 160ms var(--ease-lux),
@@ -415,31 +381,31 @@ html[dir="rtl"] .font-display {
 
 @media (hover: hover) and (pointer: fine) {
   .lux-btn-danger:hover {
-    color: #FB7185;
-    background-color: rgba(244, 63, 94, 0.12);
-    border-color: rgba(244, 63, 94, 0.35);
+    color: var(--color-danger);
+    background-color: rgba(229, 105, 107, 0.12);
+    border-color: rgba(229, 105, 107, 0.38);
   }
 }
 
 .lux-btn-danger:active {
-  color: #FB7185;
-  background-color: rgba(244, 63, 94, 0.18);
-  border-color: rgba(244, 63, 94, 0.5);
+  color: var(--color-danger);
+  background-color: rgba(229, 105, 107, 0.18);
+  border-color: rgba(229, 105, 107, 0.5);
   transform: scale(0.96);
   transition-duration: 80ms;
 }
 
 /* Contrôle segmenté */
 .lux-seg {
-  background-color: #13161D;
-  border: 1px solid #262B38;
-  border-radius: 0.625rem;
+  background-color: var(--color-canvas);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
   padding: 0.25rem;
 }
 
 .lux-seg-item {
-  border-radius: 0.42rem;
-  color: #94A3B8;
+  border-radius: 0.5rem;
+  color: var(--color-ink-2);
   border: 1px solid transparent;
   transition:
     color 160ms var(--ease-lux),
@@ -451,7 +417,7 @@ html[dir="rtl"] .font-display {
 
 @media (hover: hover) and (pointer: fine) {
   .lux-seg-item:not(.lux-seg-item-active):hover {
-    color: #F8FAFC;
+    color: var(--color-ink);
     background-color: rgba(255, 255, 255, 0.04);
   }
 }
@@ -461,10 +427,10 @@ html[dir="rtl"] .font-display {
 }
 
 .lux-seg-item-active {
-  background-color: #2563EB;
-  border-color: #3B82F6;
-  color: #FFFFFF;
-  box-shadow: 0 1px 3px 0 rgba(37, 99, 235, 0.35);
+  background-color: var(--color-brass);
+  border-color: var(--color-brass);
+  color: var(--color-brass-ink);
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.3);
 }
 
 /* Pression tactile de la navigation */
@@ -532,14 +498,20 @@ html[dir="rtl"] .font-display {
 }
 
 ::-webkit-scrollbar-track {
-  background: #0F1117;
+  background: var(--color-canvas);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #262B38;
+  background: var(--color-line-strong);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3B82F6;
+  background: var(--color-brass);
+}
+
+/* Anneau de focus clavier visible et homogène */
+:where(button, a[href], input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-brass);
+  outline-offset: 2px;
 }
