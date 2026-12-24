@@ -16,8 +16,10 @@ import { useSalonData } from '../context/SalonDataContext';
 import { useLanguage } from '../context/LanguageContext';
 import type { Appointment, AppointmentStatus } from '../types';
 import { getLocalDateString } from '../lib/periods';
+import { Toast } from '../components/Toast';
 import { useConfirm } from '../components/ConfirmProvider';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { formatActionError, useToast } from '../hooks/useToast';
 
 type FilterMode = 'upcoming' | 'today' | 'completed' | 'cancelled' | 'all';
 
@@ -39,6 +41,7 @@ export const AppointmentsPage: React.FC = () => {
   } = useSalonData();
   const { language, t } = useLanguage();
   const confirm = useConfirm();
+  const { toast, showError } = useToast();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filter, setFilter] = useState<FilterMode>('upcoming');
@@ -205,6 +208,13 @@ export const AppointmentsPage: React.FC = () => {
     setModalOpen(false);
   };
 
+  const handleUpdateStatus = async (id: string, status: AppointmentStatus) => {
+    const res = await updateAppointmentStatus(id, status);
+    if (res.error) {
+      showError(formatActionError(res.error, t('app.actionError'), t('app.networkError')));
+    }
+  };
+
   const handleDelete = async (apt: Appointment) => {
     const accepted = await confirm({
       message: `${t('appointments.deleteConfirm')} (${apt.client_first_name} ${apt.client_last_name})`,
@@ -212,7 +222,10 @@ export const AppointmentsPage: React.FC = () => {
       confirmLabel: t('app.delete'),
     });
     if (!accepted) return;
-    await deleteAppointment(apt.id);
+    const res = await deleteAppointment(apt.id);
+    if (res.error) {
+      showError(formatActionError(res.error, t('app.actionError'), t('app.networkError')));
+    }
   };
 
   const statusBadge = (status: AppointmentStatus) => {
@@ -228,6 +241,7 @@ export const AppointmentsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <Toast message={toast?.message ?? null} tone={toast?.tone} />
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -400,7 +414,7 @@ export const AppointmentsPage: React.FC = () => {
                       {apt.status === 'scheduled' && (
                         <>
                           <button
-                            onClick={() => void updateAppointmentStatus(apt.id, 'completed')}
+                            onClick={() => void handleUpdateStatus(apt.id, 'completed')}
                             className="p-2 rounded-lg bg-success-soft hover:bg-success-line border border-success-line text-success transition cursor-pointer"
                             title={t('appointments.markDone')}
                             aria-label={`${t('appointments.markDone')} — ${apt.client_first_name} ${apt.client_last_name}`}
@@ -408,7 +422,7 @@ export const AppointmentsPage: React.FC = () => {
                             <CheckCircle weight="fill" className="w-4 h-4" />
                           </button>
                           <button
-                            onClick={() => void updateAppointmentStatus(apt.id, 'cancelled')}
+                            onClick={() => void handleUpdateStatus(apt.id, 'cancelled')}
                             className="lux-btn-secondary p-2 text-brass cursor-pointer"
                             title={t('appointments.markCancelled')}
                             aria-label={`${t('appointments.markCancelled')} — ${apt.client_first_name} ${apt.client_last_name}`}

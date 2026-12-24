@@ -16,14 +16,19 @@ import { useLanguage } from '../context/LanguageContext';
 import type { PeriodFilter } from '../types';
 import { RevenueProfitChart, TrafficBarChart, type ChartPoint, type TrafficPoint } from '../components/Charts';
 import { LuxNumber } from '../components/LuxNumber';
+import { Toast } from '../components/Toast';
 import { useConfirm } from '../components/ConfirmProvider';
 import { getPeriodRange, getBarberPeriodEarnings } from '../lib/periods';
+import { useSalonDayKey } from '../hooks/useSalonDayKey';
+import { formatActionError, useToast } from '../hooks/useToast';
 
 export const ManagerDashboardPage: React.FC = () => {
   const { transactions, expenses, profiles, advances, deleteTransaction, deleteAdvance } =
     useSalonData();
   const { language, t, formatDZD } = useLanguage();
   const confirm = useConfirm();
+  const salonDayKey = useSalonDayKey();
+  const { toast, showError } = useToast();
   const [period, setPeriod] = useState<PeriodFilter>('month');
   const [trafficMode, setTrafficMode] = useState<'hourly' | 'daily'>('hourly');
 
@@ -34,7 +39,10 @@ export const ManagerDashboardPage: React.FC = () => {
       confirmLabel: t('app.delete'),
     });
     if (!accepted) return;
-    await deleteTransaction(id);
+    const res = await deleteTransaction(id);
+    if (res.error) {
+      showError(formatActionError(res.error, t('app.actionError'), t('app.networkError')));
+    }
   };
 
   const handleDeleteAdvance = async (id: string) => {
@@ -44,10 +52,13 @@ export const ManagerDashboardPage: React.FC = () => {
       confirmLabel: t('app.delete'),
     });
     if (!accepted) return;
-    await deleteAdvance(id);
+    const res = await deleteAdvance(id);
+    if (res.error) {
+      showError(formatActionError(res.error, t('app.actionError'), t('app.networkError')));
+    }
   };
 
-  const periodRange = useMemo(() => getPeriodRange(period), [period, transactions]);
+  const periodRange = useMemo(() => getPeriodRange(period), [period, salonDayKey]);
 
   const filteredTx = useMemo(
     () =>
@@ -204,7 +215,7 @@ export const ManagerDashboardPage: React.FC = () => {
         breakdown,
       };
     });
-  }, [profiles, filteredTx, filteredAdvances, transactions, advances]);
+  }, [profiles, filteredTx, filteredAdvances, transactions, advances, salonDayKey]);
 
   // Chiffre journalier brut (sans pourcentage) pour le gérant et chaque poste actif
   const dailyStationGross = useMemo(() => {
@@ -231,12 +242,13 @@ export const ManagerDashboardPage: React.FC = () => {
         cuts: pTxs.length,
       };
     });
-  }, [profiles, transactions]);
+  }, [profiles, transactions, salonDayKey]);
 
   const periods: PeriodFilter[] = ['day', 'week', 'month', 'year'];
 
   return (
     <div className="space-y-6">
+      <Toast message={toast?.message ?? null} tone={toast?.tone} />
       {/* Header + Period Switcher */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>

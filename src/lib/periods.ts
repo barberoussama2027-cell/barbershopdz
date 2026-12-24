@@ -46,6 +46,26 @@ export function getSalonDayStart(now: Date = new Date()): Date {
 }
 
 /**
+ * Retourne la date YYYY-MM-DD de la "journée salon" courante (coupure à 01h00).
+ * Entre 00h00 et 00h59, retourne encore la date de la veille.
+ */
+export function getSalonDateString(now: Date = new Date()): string {
+  return getLocalDateString(getSalonDayStart(now));
+}
+
+/**
+ * Retourne le délai en millisecondes jusqu'au prochain changement de journée salon (01h00).
+ */
+export function getMsUntilNextSalonDay(now: Date = new Date()): number {
+  const next = new Date(now);
+  if (now.getHours() >= DAY_END_HOUR) {
+    next.setDate(next.getDate() + 1);
+  }
+  next.setHours(DAY_END_HOUR, 0, 0, 500);
+  return Math.max(1000, next.getTime() - now.getTime());
+}
+
+/**
  * Retourne la Date de début de la semaine salon courante.
  * Samedi à 01h00 (fin du vendredi soir), borné au 1er du mois courant à 01h00
  * pour garantir que "Cette semaine" soit toujours inclus dans "Ce mois"

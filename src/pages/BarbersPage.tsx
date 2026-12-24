@@ -7,6 +7,8 @@ import { getBarberPeriodEarnings } from '../lib/periods';
 import { Toast } from '../components/Toast';
 import { useConfirm } from '../components/ConfirmProvider';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { useSalonDayKey } from '../hooks/useSalonDayKey';
+import { formatActionError, useToast } from '../hooks/useToast';
 
 export const BarbersPage: React.FC = () => {
   const {
@@ -21,6 +23,8 @@ export const BarbersPage: React.FC = () => {
   } = useSalonData();
   const { language, t, formatDZD } = useLanguage();
   const confirm = useConfirm();
+  useSalonDayKey();
+  const { toast, showToast, showError } = useToast();
 
   const barbers = useMemo(
     () =>
@@ -42,7 +46,6 @@ export const BarbersPage: React.FC = () => {
   const [commissionRate, setCommissionRate] = useState('50');
   const [isActive, setIsActive] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const closeModal = useCallback(() => {
@@ -73,11 +76,6 @@ export const BarbersPage: React.FC = () => {
     setIsActive(b.is_active);
     setErrorMsg(null);
     setModalOpen(true);
-  };
-
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 3000);
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -136,7 +134,11 @@ export const BarbersPage: React.FC = () => {
     });
     if (!accepted) return;
     const res = await deleteBarber(b.id);
-    if (!res.error) showToast(t('barbers.deletedSuccess'));
+    if (res.error) {
+      showError(formatActionError(res.error, t('app.actionError'), t('app.networkError')));
+      return;
+    }
+    showToast(t('barbers.deletedSuccess'));
   };
 
   const handleQuickAdvance = async (barber: Profile, amount: AdvanceAmount) => {
@@ -146,9 +148,11 @@ export const BarbersPage: React.FC = () => {
     const accepted = await confirm({ message: confirmMsg });
     if (!accepted) return;
     const res = await recordAdvance(amount, barber.id);
-    if (!res.error) {
-      showToast(t('advances.addedToast').replace('{amount}', String(amount)));
+    if (res.error) {
+      showError(formatActionError(res.error, t('app.actionError'), t('app.networkError')));
+      return;
     }
+    showToast(t('advances.addedToast').replace('{amount}', String(amount)));
   };
 
   const handleDeleteAdvance = async (id: string) => {
@@ -158,7 +162,10 @@ export const BarbersPage: React.FC = () => {
       confirmLabel: t('app.delete'),
     });
     if (!accepted) return;
-    await deleteAdvance(id);
+    const res = await deleteAdvance(id);
+    if (res.error) {
+      showError(formatActionError(res.error, t('app.actionError'), t('app.networkError')));
+    }
   };
 
   return (
@@ -179,7 +186,7 @@ export const BarbersPage: React.FC = () => {
         </button>
       </div>
 
-      <Toast message={toast} />
+      <Toast message={toast?.message ?? null} tone={toast?.tone} />
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {barbers.map((b) => {
