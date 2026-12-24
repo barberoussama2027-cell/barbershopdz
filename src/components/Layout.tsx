@@ -38,7 +38,7 @@ interface LayoutProps {
 export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children }) => {
   const { profile, signOut, isDemoMode } = useAuth();
   const { language, toggleLanguage, t } = useLanguage();
-  const { salonSettings } = useSalonData();
+  const { salonSettings, loadError, reloadAll } = useSalonData();
 
   const isGerant = profile?.role === 'gerant';
   const [moreOpen, setMoreOpen] = useState(false);
@@ -81,6 +81,23 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
         <div className="relative z-10 bg-surface-2 border-b border-line px-4 py-2 text-xs sm:text-sm text-warning flex items-center justify-center gap-2 text-center">
           <Warning weight="fill" className="w-4 h-4 shrink-0 text-warning" />
           <span>{t('app.demoBanner')}</span>
+        </div>
+      )}
+
+      {loadError && (
+        <div
+          role="alert"
+          className="relative z-10 bg-danger-soft border-b border-danger-line px-4 py-2 text-xs sm:text-sm text-danger flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center"
+        >
+          <Warning weight="fill" className="w-4 h-4 shrink-0" />
+          <span>{t('app.loadError')}</span>
+          <button
+            type="button"
+            onClick={() => void reloadAll()}
+            className="underline font-bold cursor-pointer"
+          >
+            {t('app.retry')}
+          </button>
         </div>
       )}
 

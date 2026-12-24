@@ -14,6 +14,7 @@ import type {
   Transaction,
 } from '../types';
 import { createEphemeralSupabaseClient, supabase } from '../lib/supabase/client';
+import { fetchAllRows, isMissingTableError } from '../lib/supabase/fetchAll';
 import {
   DEMO_ADVANCES,
   DEMO_APPOINTMENTS,
@@ -92,6 +93,7 @@ interface SalonDataContextValue {
   advancesLocalFallback: boolean;
   appointmentsLocalFallback: boolean;
   loadingData: boolean;
+  loadError: string | null;
   reloadAll: () => Promise<void>;
   recordTransaction: (service: Service, barberId?: string) => Promise<{ error: string | null }>;
   recordAdvance: (amount: AdvanceAmount, barberId?: string, notes?: string) => Promise<{ error: string | null }>;
@@ -138,6 +140,39 @@ function readLS<T>(key: string, fallback: T): T {
   }
 }
 
+/** Insère ou remplace un élément puis maintient le même ordre que la requête paginée. */
+function upsertSorted<T extends { id: string }>(
+  list: T[],
+  item: T,
+  compare: (a: T, b: T) => number
+): T[] {
+  return [...list.filter((entry) => entry.id !== item.id), item].sort(compare);
+}
+
+function sortByCreatedAtDesc<T extends { id: string; created_at: string }>(a: T, b: T): number {
+  return b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id);
+}
+
+function sortProfilesAsc(a: Profile, b: Profile): number {
+  return a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id);
+}
+
+function sortServicesAsc(a: Service, b: Service): number {
+  return a.sort_order - b.sort_order || a.id.localeCompare(b.id);
+}
+
+function sortExpensesDesc(a: Expense, b: Expense): number {
+  return b.expense_date.localeCompare(a.expense_date) || b.id.localeCompare(a.id);
+}
+
+function sortCreditsDesc(a: Credit, b: Credit): number {
+  return b.credit_date.localeCompare(a.credit_date) || b.id.localeCompare(a.id);
+}
+
+function sortAppointmentsAsc(a: Appointment, b: Appointment): number {
+  return a.appointment_at.localeCompare(b.appointment_at) || a.id.localeCompare(b.id);
+}
+
 export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { profile, isDemoMode } = useAuth();
 
@@ -153,6 +188,7 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [advancesLocalFallback, setAdvancesLocalFallback] = useState(false);
   const [appointmentsLocalFallback, setAppointmentsLocalFallback] = useState(false);
   const [loadingData, setLoadingData] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const reloadAll = useCallback(async () => {
     if (!profile) {
@@ -162,10 +198,12 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setAdvances([]);
       setAppointments([]);
       setProfiles([]);
+      setLoadError(null);
       return;
     }
 
     setLoadingData(true);
+    setLoadError(null);
 
     if (isDemoMode) {
       const settings = readLS(LS_KEYS.settings, DEMO_SALON_SETTINGS);
@@ -199,6 +237,7 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setCreditsLocalFallback(false);
       setAdvancesLocalFallback(false);
       setAppointmentsLocalFallback(false);
+      setLoadError(null);
       setLoadingData(false);
       return;
     }
@@ -209,58 +248,113 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
 
     try {
+      let nextLoadError: string | null = null;
+      const rememberError = (label: string, message: string) => {
+        console.error(`[BarberShop] ${label}:`, message);
+        if (!nextLoadError) nextLoadError = message;
+      };
+
       const [settingsRes, servicesRes, profilesRes, txRes, advRes] = await Promise.all([
         supabase.from('salon_settings').select('*').eq('id', 1).single(),
-        supabase.from('services').select('*').order('sort_order', { ascending: true }),
-        supabase.from('profiles').select('*').order('created_at', { ascending: true }),
-        supabase
-          .from('transactions')
-          .select('*')
-          .order('created_at', { ascending: false })
-          .limit(2000),
-        supabase
-          .from('barber_advances')
-          .select('*')
-          .order('created_at', { ascending: false })
-          .limit(1000),
+        fetchAllRows<Service>(supabase, 'services', [
+          { column: 'sort_order', ascending: true },
+          { column: 'id', ascending: true },
+        ]),
+        fetchAllRows<Profile>(supabase, 'profiles', [
+          { column: 'created_at', ascending: true },
+          { column: 'id', ascending: true },
+        ]),
+        // Historique complet paginé : sans cela, PostgREST tronque la réponse
+        // autour de 1000 lignes et les totaux deviennent silencieusement faux.
+        fetchAllRows<Transaction>(supabase, 'transactions', [
+          { column: 'created_at', ascending: false },
+          { column: 'id', ascending: false },
+        ]),
+        fetchAllRows<BarberAdvance>(supabase, 'barber_advances', [
+          { column: 'created_at', ascending: false },
+          { column: 'id', ascending: false },
+        ]),
       ]);
 
-      if (settingsRes.data) setSalonSettings(settingsRes.data as SalonSettings);
-      if (servicesRes.data) setServices(servicesRes.data as Service[]);
-      if (profilesRes.data) setProfiles(profilesRes.data as Profile[]);
-      if (txRes.data) setTransactions(txRes.data as Transaction[]);
+      if (settingsRes.error) {
+        // Les paramètres du salon ne faussent pas les totaux financiers :
+        // on garde les valeurs par défaut et on journalise l'erreur.
+        console.error('[BarberShop] chargement des paramètres du salon:', settingsRes.error.message);
+      } else if (settingsRes.data) {
+        setSalonSettings(settingsRes.data as SalonSettings);
+      }
+      if (!servicesRes.error) {
+        setServices(servicesRes.data);
+      } else {
+        rememberError('chargement des prestations', servicesRes.error);
+      }
+      if (!profilesRes.error) {
+        setProfiles(profilesRes.data);
+      } else {
+        rememberError('chargement des profils', profilesRes.error);
+      }
+      if (!txRes.error) {
+        setTransactions(txRes.data);
+      } else {
+        rememberError('chargement des transactions', txRes.error);
+      }
       if (advRes.error) {
-        setAdvancesLocalFallback(true);
-        const localAdvs = readLS(LS_KEYS.advancesFallback, [] as BarberAdvance[]);
-        setAdvances(
-          profile.role === 'gerant' ? localAdvs : localAdvs.filter((a) => a.barber_id === profile.id)
-        );
+        if (isMissingTableError(advRes.error, advRes.code)) {
+          setAdvancesLocalFallback(true);
+          const localAdvs = readLS(LS_KEYS.advancesFallback, [] as BarberAdvance[]);
+          setAdvances(
+            profile.role === 'gerant' ? localAdvs : localAdvs.filter((a) => a.barber_id === profile.id)
+          );
+        } else {
+          rememberError('chargement des acomptes', advRes.error);
+        }
       } else {
         setAdvancesLocalFallback(false);
-        setAdvances((advRes.data ?? []) as BarberAdvance[]);
+        setAdvances(advRes.data);
       }
 
       if (profile.role === 'gerant') {
         const [expRes, credRes, aptRes] = await Promise.all([
-          supabase.from('expenses').select('*').order('expense_date', { ascending: false }),
-          supabase.from('credits').select('*').order('credit_date', { ascending: false }),
-          supabase.from('appointments').select('*').order('appointment_at', { ascending: true }),
+          fetchAllRows<Expense>(supabase, 'expenses', [
+            { column: 'expense_date', ascending: false },
+            { column: 'id', ascending: false },
+          ]),
+          fetchAllRows<Credit>(supabase, 'credits', [
+            { column: 'credit_date', ascending: false },
+            { column: 'id', ascending: false },
+          ]),
+          fetchAllRows<Appointment>(supabase, 'appointments', [
+            { column: 'appointment_at', ascending: true },
+            { column: 'id', ascending: true },
+          ]),
         ]);
-        if (expRes.data) setExpenses(expRes.data as Expense[]);
+        if (!expRes.error) {
+          setExpenses(expRes.data);
+        } else {
+          rememberError('chargement des dépenses', expRes.error);
+        }
         if (credRes.error) {
           // Si la table SQL credits n'existe pas encore dans Supabase, on utilise le stockage local sans bloquer
-          setCreditsLocalFallback(true);
-          setCredits(readLS(LS_KEYS.creditsFallback, [] as Credit[]));
+          if (isMissingTableError(credRes.error, credRes.code)) {
+            setCreditsLocalFallback(true);
+            setCredits(readLS(LS_KEYS.creditsFallback, [] as Credit[]));
+          } else {
+            rememberError('chargement des crédits', credRes.error);
+          }
         } else {
           setCreditsLocalFallback(false);
-          setCredits((credRes.data ?? []) as Credit[]);
+          setCredits(credRes.data);
         }
         if (aptRes.error) {
-          setAppointmentsLocalFallback(true);
-          setAppointments(readLS(LS_KEYS.appointmentsFallback, [] as Appointment[]));
+          if (isMissingTableError(aptRes.error, aptRes.code)) {
+            setAppointmentsLocalFallback(true);
+            setAppointments(readLS(LS_KEYS.appointmentsFallback, [] as Appointment[]));
+          } else {
+            rememberError('chargement des rendez-vous', aptRes.error);
+          }
         } else {
           setAppointmentsLocalFallback(false);
-          setAppointments((aptRes.data ?? []) as Appointment[]);
+          setAppointments(aptRes.data);
         }
       } else {
         setExpenses([]);
@@ -269,6 +363,12 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setCreditsLocalFallback(false);
         setAppointmentsLocalFallback(false);
       }
+
+      setLoadError(nextLoadError);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error('[BarberShop] erreur inattendue de chargement:', err);
+      setLoadError(message);
     } finally {
       setLoadingData(false);
     }
@@ -312,20 +412,32 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
       if (!supabase) return { error: 'Supabase non configuré' };
       // Le trigger SQL compute_transaction_shares calcule automatiquement commission_rate, barber_share et salon_share
-      const { error } = await supabase.from('transactions').insert({
-        barber_id: targetBarberId,
-        service_id: service.id,
-        service_name_fr: service.name_fr,
-        service_name_ar: service.name_ar,
-        amount: service.price,
-        commission_rate: profile.commission_rate,
-        barber_share: 0,
-        salon_share: 0,
-        payment_method: 'cash',
-      });
+      const { data, error } = await supabase
+        .from('transactions')
+        .insert({
+          barber_id: targetBarberId,
+          service_id: service.id,
+          service_name_fr: service.name_fr,
+          service_name_ar: service.name_ar,
+          amount: service.price,
+          commission_rate: profile.commission_rate,
+          barber_share: 0,
+          salon_share: 0,
+          payment_method: 'cash',
+        })
+        .select('*')
+        .single();
 
       if (error) return { error: error.message };
-      await reloadAll();
+      if (data) {
+        // Mise à jour locale avec la ligne réellement calculée par le trigger :
+        // pas besoin de recharger tout l'historique paginé après chaque vente.
+        setTransactions((prev) =>
+          upsertSorted(prev, data as Transaction, sortByCreatedAtDesc)
+        );
+      } else {
+        await reloadAll();
+      }
       return { error: null };
     },
     [isDemoMode, profile, reloadAll]
@@ -397,7 +509,7 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
 
       if (!supabase) return { error: 'Supabase non configuré' };
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('profiles')
         .update({
           full_name: input.full_name.trim(),
@@ -405,9 +517,15 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           station_name: input.station_name.trim() || null,
           is_active: input.is_active,
         })
-        .eq('id', input.id);
+        .eq('id', input.id)
+        .select('*')
+        .single();
       if (error) return { error: error.message };
-      await reloadAll();
+      if (data) {
+        setProfiles((prev) => upsertSorted(prev, data as Profile, sortProfilesAsc));
+      } else {
+        await reloadAll();
+      }
       return { error: null };
     },
     [isDemoMode, reloadAll]
@@ -450,10 +568,15 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (profErr) return { error: profErr.message };
       }
 
-      await reloadAll();
+      setProfiles((prev) => prev.filter((p) => p.id !== id));
+      setTransactions((prev) => prev.filter((t) => t.barber_id !== id));
+      setAdvances((prev) => prev.filter((a) => a.barber_id !== id));
+      setExpenses((prev) =>
+        prev.map((exp) => (exp.created_by === id ? { ...exp, created_by: null } : exp))
+      );
       return { error: null };
     },
-    [isDemoMode, reloadAll]
+    [isDemoMode]
   );
 
   const addExpense = useCallback(
@@ -480,17 +603,25 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
 
       if (!supabase) return { error: 'Supabase non configuré' };
-      const { error } = await supabase.from('expenses').insert({
-        title: input.title.trim(),
-        category: input.category,
-        expense_type: input.expense_type,
-        amount: input.amount,
-        expense_date: input.expense_date,
-        notes: input.notes?.trim() || null,
-        created_by: profile.id,
-      });
+      const { data, error } = await supabase
+        .from('expenses')
+        .insert({
+          title: input.title.trim(),
+          category: input.category,
+          expense_type: input.expense_type,
+          amount: input.amount,
+          expense_date: input.expense_date,
+          notes: input.notes?.trim() || null,
+          created_by: profile.id,
+        })
+        .select('*')
+        .single();
       if (error) return { error: error.message };
-      await reloadAll();
+      if (data) {
+        setExpenses((prev) => upsertSorted(prev, data as Expense, sortExpensesDesc));
+      } else {
+        await reloadAll();
+      }
       return { error: null };
     },
     [isDemoMode, profile, reloadAll]
@@ -509,10 +640,10 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (!supabase) return { error: 'Supabase non configuré' };
       const { error } = await supabase.from('expenses').delete().eq('id', id);
       if (error) return { error: error.message };
-      await reloadAll();
+      setExpenses((prev) => prev.filter((e) => e.id !== id));
       return { error: null };
     },
-    [isDemoMode, reloadAll]
+    [isDemoMode]
   );
 
   const updateSalonName = useCallback(
@@ -529,15 +660,26 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
 
       if (!supabase) return { error: 'Supabase non configuré' };
-      const { error } = await supabase
+      const updatedAt = new Date().toISOString();
+      const { data, error } = await supabase
         .from('salon_settings')
-        .update({ salon_name: salonName.trim(), updated_at: new Date().toISOString() })
-        .eq('id', 1);
+        .update({ salon_name: salonName.trim(), updated_at: updatedAt })
+        .eq('id', 1)
+        .select('*')
+        .single();
       if (error) return { error: error.message };
-      await reloadAll();
+      if (data) {
+        setSalonSettings(data as SalonSettings);
+      } else {
+        setSalonSettings((prev) => ({
+          ...prev,
+          salon_name: salonName.trim(),
+          updated_at: updatedAt,
+        }));
+      }
       return { error: null };
     },
-    [isDemoMode, reloadAll, salonSettings]
+    [isDemoMode, salonSettings]
   );
 
   const saveService = useCallback(
@@ -579,8 +721,9 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
 
       if (!supabase) return { error: 'Supabase non configuré' };
+      let savedService: Service | null = null;
       if (input.id) {
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from('services')
           .update({
             name_fr: input.name_fr.trim(),
@@ -590,21 +733,33 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             category: input.category,
             is_active: input.is_active,
           })
-          .eq('id', input.id);
+          .eq('id', input.id)
+          .select('*')
+          .single();
         if (error) return { error: error.message };
+        savedService = (data as Service | null) ?? null;
       } else {
-        const { error } = await supabase.from('services').insert({
-          name_fr: input.name_fr.trim(),
-          name_ar: input.name_ar.trim(),
-          price: input.price,
-          duration_min: input.duration_min,
-          category: input.category,
-          is_active: input.is_active,
-          sort_order: services.length + 1,
-        });
+        const { data, error } = await supabase
+          .from('services')
+          .insert({
+            name_fr: input.name_fr.trim(),
+            name_ar: input.name_ar.trim(),
+            price: input.price,
+            duration_min: input.duration_min,
+            category: input.category,
+            is_active: input.is_active,
+            sort_order: services.length + 1,
+          })
+          .select('*')
+          .single();
         if (error) return { error: error.message };
+        savedService = (data as Service | null) ?? null;
       }
-      await reloadAll();
+      if (savedService) {
+        setServices((prev) => upsertSorted(prev, savedService as Service, sortServicesAsc));
+      } else {
+        await reloadAll();
+      }
       return { error: null };
     },
     [isDemoMode, reloadAll, services.length]
@@ -623,10 +778,10 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (!supabase) return { error: 'Supabase non configuré' };
       const { error } = await supabase.from('services').delete().eq('id', id);
       if (error) return { error: error.message };
-      await reloadAll();
+      setServices((prev) => prev.filter((s) => s.id !== id));
       return { error: null };
     },
-    [isDemoMode, reloadAll]
+    [isDemoMode]
   );
 
   const deleteTransaction = useCallback(
@@ -642,10 +797,10 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (!supabase) return { error: 'Supabase non configuré' };
       const { error } = await supabase.from('transactions').delete().eq('id', id);
       if (error) return { error: error.message };
-      await reloadAll();
+      setTransactions((prev) => prev.filter((t) => t.id !== id));
       return { error: null };
     },
-    [isDemoMode, reloadAll]
+    [isDemoMode]
   );
 
   const saveCredit = useCallback(
@@ -690,8 +845,9 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
 
       if (!supabase) return { error: 'Supabase non configuré' };
+      let savedCredit: Credit | null = null;
       if (input.id) {
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from('credits')
           .update({
             client_name: input.client_name.trim(),
@@ -699,20 +855,32 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             credit_date: input.credit_date,
             notes: input.notes?.trim() || null,
           })
-          .eq('id', input.id);
+          .eq('id', input.id)
+          .select('*')
+          .single();
         if (error) return { error: error.message };
+        savedCredit = (data as Credit | null) ?? null;
       } else {
-        const { error } = await supabase.from('credits').insert({
-          client_name: input.client_name.trim(),
-          amount: input.amount,
-          credit_date: input.credit_date,
-          is_paid: false,
-          notes: input.notes?.trim() || null,
-          created_by: profile.id,
-        });
+        const { data, error } = await supabase
+          .from('credits')
+          .insert({
+            client_name: input.client_name.trim(),
+            amount: input.amount,
+            credit_date: input.credit_date,
+            is_paid: false,
+            notes: input.notes?.trim() || null,
+            created_by: profile.id,
+          })
+          .select('*')
+          .single();
         if (error) return { error: error.message };
+        savedCredit = (data as Credit | null) ?? null;
       }
-      await reloadAll();
+      if (savedCredit) {
+        setCredits((prev) => upsertSorted(prev, savedCredit as Credit, sortCreditsDesc));
+      } else {
+        await reloadAll();
+      }
       return { error: null };
     },
     [creditsLocalFallback, isDemoMode, profile, reloadAll]
@@ -737,12 +905,18 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
 
       if (!supabase) return { error: 'Supabase non configuré' };
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('credits')
         .update({ is_paid: nextPaid, paid_at: paidAt })
-        .eq('id', credit.id);
+        .eq('id', credit.id)
+        .select('*')
+        .single();
       if (error) return { error: error.message };
-      await reloadAll();
+      if (data) {
+        setCredits((prev) => upsertSorted(prev, data as Credit, sortCreditsDesc));
+      } else {
+        await reloadAll();
+      }
       return { error: null };
     },
     [creditsLocalFallback, isDemoMode, reloadAll]
@@ -765,10 +939,10 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (!supabase) return { error: 'Supabase non configuré' };
       const { error } = await supabase.from('credits').delete().eq('id', id);
       if (error) return { error: error.message };
-      await reloadAll();
+      setCredits((prev) => prev.filter((c) => c.id !== id));
       return { error: null };
     },
-    [creditsLocalFallback, isDemoMode, reloadAll]
+    [creditsLocalFallback, isDemoMode]
   );
 
   const recordAdvance = useCallback(
@@ -802,14 +976,22 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
 
       if (!supabase) return { error: 'Supabase non configuré' };
-      const { error } = await supabase.from('barber_advances').insert({
-        barber_id: targetBarberId,
-        amount,
-        notes: notes?.trim() || null,
-        created_by: profile.id,
-      });
+      const { data, error } = await supabase
+        .from('barber_advances')
+        .insert({
+          barber_id: targetBarberId,
+          amount,
+          notes: notes?.trim() || null,
+          created_by: profile.id,
+        })
+        .select('*')
+        .single();
       if (error) return { error: error.message };
-      await reloadAll();
+      if (data) {
+        setAdvances((prev) => upsertSorted(prev, data as BarberAdvance, sortByCreatedAtDesc));
+      } else {
+        await reloadAll();
+      }
       return { error: null };
     },
     [advancesLocalFallback, isDemoMode, profile, reloadAll]
@@ -832,10 +1014,10 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (!supabase) return { error: 'Supabase non configuré' };
       const { error } = await supabase.from('barber_advances').delete().eq('id', id);
       if (error) return { error: error.message };
-      await reloadAll();
+      setAdvances((prev) => prev.filter((a) => a.id !== id));
       return { error: null };
     },
-    [advancesLocalFallback, isDemoMode, reloadAll]
+    [advancesLocalFallback, isDemoMode]
   );
 
   const saveAppointment = useCallback(
@@ -883,8 +1065,9 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
 
       if (!supabase) return { error: 'Supabase non configuré' };
+      let savedAppointment: Appointment | null = null;
       if (input.id) {
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from('appointments')
           .update({
             client_first_name: input.client_first_name.trim(),
@@ -894,22 +1077,36 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             reminder_minutes: input.reminder_minutes,
             notes: input.notes?.trim() || null,
           })
-          .eq('id', input.id);
+          .eq('id', input.id)
+          .select('*')
+          .single();
         if (error) return { error: error.message };
+        savedAppointment = (data as Appointment | null) ?? null;
       } else {
-        const { error } = await supabase.from('appointments').insert({
-          client_first_name: input.client_first_name.trim(),
-          client_last_name: input.client_last_name.trim(),
-          phone: input.phone.trim(),
-          appointment_at: input.appointment_at,
-          reminder_minutes: input.reminder_minutes,
-          status: 'scheduled',
-          notes: input.notes?.trim() || null,
-          created_by: profile.id,
-        });
+        const { data, error } = await supabase
+          .from('appointments')
+          .insert({
+            client_first_name: input.client_first_name.trim(),
+            client_last_name: input.client_last_name.trim(),
+            phone: input.phone.trim(),
+            appointment_at: input.appointment_at,
+            reminder_minutes: input.reminder_minutes,
+            status: 'scheduled',
+            notes: input.notes?.trim() || null,
+            created_by: profile.id,
+          })
+          .select('*')
+          .single();
         if (error) return { error: error.message };
+        savedAppointment = (data as Appointment | null) ?? null;
       }
-      await reloadAll();
+      if (savedAppointment) {
+        setAppointments((prev) =>
+          upsertSorted(prev, savedAppointment as Appointment, sortAppointmentsAsc)
+        );
+      } else {
+        await reloadAll();
+      }
       return { error: null };
     },
     [appointmentsLocalFallback, isDemoMode, profile, reloadAll]
@@ -929,9 +1126,20 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
 
       if (!supabase) return { error: 'Supabase non configuré' };
-      const { error } = await supabase.from('appointments').update({ status }).eq('id', id);
+      const { data, error } = await supabase
+        .from('appointments')
+        .update({ status })
+        .eq('id', id)
+        .select('*')
+        .single();
       if (error) return { error: error.message };
-      await reloadAll();
+      if (data) {
+        setAppointments((prev) =>
+          upsertSorted(prev, data as Appointment, sortAppointmentsAsc)
+        );
+      } else {
+        await reloadAll();
+      }
       return { error: null };
     },
     [appointmentsLocalFallback, isDemoMode, reloadAll]
@@ -953,10 +1161,10 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (!supabase) return { error: 'Supabase non configuré' };
       const { error } = await supabase.from('appointments').delete().eq('id', id);
       if (error) return { error: error.message };
-      await reloadAll();
+      setAppointments((prev) => prev.filter((a) => a.id !== id));
       return { error: null };
     },
-    [appointmentsLocalFallback, isDemoMode, reloadAll]
+    [appointmentsLocalFallback, isDemoMode]
   );
 
   return (
@@ -974,6 +1182,7 @@ export const SalonDataProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         advancesLocalFallback,
         appointmentsLocalFallback,
         loadingData,
+        loadError,
         reloadAll,
         recordTransaction,
         recordAdvance,

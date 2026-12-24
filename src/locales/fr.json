@@ -17,6 +17,8 @@
     "active": "Actif",
     "inactive": "Inactif",
     "demoBanner": "Mode Démo Local actif (Supabase non configuré dans .env). Les données sont stockées localement.",
+    "loadError": "Certaines données n'ont pas pu être chargées : les totaux peuvent être incomplets.",
+    "retry": "Réessayer",
     "noData": "Aucune donnée pour cette période"
   },
   "auth": {
