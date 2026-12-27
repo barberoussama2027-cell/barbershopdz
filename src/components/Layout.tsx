@@ -58,14 +58,14 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
     }
   }, [confirm, signOut, t]);
 
-  const navItems: { id: ManagerTab; label: string; icon: (active: boolean) => React.ReactNode }[] = [
-    { id: 'dashboard', label: t('nav.dashboard'), icon: (a) => <SquaresFour weight={a ? 'fill' : 'regular'} className="w-5 h-5" /> },
-    { id: 'caisse', label: t('nav.caisse'), icon: (a) => <Scissors weight={a ? 'fill' : 'regular'} className="w-5 h-5" /> },
-    { id: 'appointments', label: t('nav.appointments'), icon: (a) => <CalendarBlank weight={a ? 'fill' : 'regular'} className="w-5 h-5" /> },
-    { id: 'barbers', label: t('nav.barbers'), icon: (a) => <Users weight={a ? 'fill' : 'regular'} className="w-5 h-5" /> },
-    { id: 'expenses', label: t('nav.expenses'), icon: (a) => <Receipt weight={a ? 'fill' : 'regular'} className="w-5 h-5" /> },
-    { id: 'credits', label: t('nav.credits'), icon: (a) => <CreditCard weight={a ? 'fill' : 'regular'} className="w-5 h-5" /> },
-    { id: 'settings', label: t('nav.settings'), icon: (a) => <GearSix weight={a ? 'fill' : 'regular'} className="w-5 h-5" /> },
+  const navItems: { id: ManagerTab; label: string; icon: React.ReactNode }[] = [
+    { id: 'dashboard', label: t('nav.dashboard'), icon: <SquaresFour weight="regular" className="w-5 h-5" /> },
+    { id: 'caisse', label: t('nav.caisse'), icon: <Scissors weight="regular" className="w-5 h-5" /> },
+    { id: 'appointments', label: t('nav.appointments'), icon: <CalendarBlank weight="regular" className="w-5 h-5" /> },
+    { id: 'barbers', label: t('nav.barbers'), icon: <Users weight="regular" className="w-5 h-5" /> },
+    { id: 'expenses', label: t('nav.expenses'), icon: <Receipt weight="regular" className="w-5 h-5" /> },
+    { id: 'credits', label: t('nav.credits'), icon: <CreditCard weight="regular" className="w-5 h-5" /> },
+    { id: 'settings', label: t('nav.settings'), icon: <GearSix weight="regular" className="w-5 h-5" /> },
   ];
 
   const primaryIds: ManagerTab[] = ['dashboard', 'caisse', 'appointments'];
@@ -80,16 +80,6 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
 
   return (
     <div className="min-h-screen bg-canvas text-ink flex flex-col relative">
-      {/* Fond atelier : halo chaud discret et rayures de poteau de barbier */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
-      >
-        <div className="absolute -top-48 -end-32 w-[680px] h-[680px] rounded-full bg-brass/[0.06] blur-3xl" />
-        <div className="absolute -bottom-56 -start-32 w-[560px] h-[560px] rounded-full bg-danger/[0.05] blur-3xl" />
-        <div className="atelier-stripes absolute end-0 top-0 h-full w-[64px] opacity-[0.07]" />
-      </div>
-
       {isDemoMode && (
         <div className="relative z-10 bg-surface-2 border-b border-line px-4 py-2 text-xs sm:text-sm text-warning flex items-center justify-center gap-2 text-center">
           <Warning weight="fill" className="w-4 h-4 shrink-0 text-warning" />
@@ -145,7 +135,7 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
                         : 'text-ink-2 hover:text-ink hover:bg-surface-2'
                     }`}
                   >
-                    {item.icon(active)}
+                    {item.icon}
                     <span className="truncate">{item.label}</span>
                   </button>
                 );
@@ -223,7 +213,7 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
 
           {/* Content */}
           <main className="flex-1 p-3.5 sm:p-6 lg:p-8 pb-24 md:pb-8 max-w-7xl 2xl:max-w-[1600px] w-full mx-auto">
-            {isGerant && <AppointmentReminderBanner />}
+            {isGerant && activeTab !== 'dashboard' && <AppointmentReminderBanner />}
             {children}
           </main>
         </div>
@@ -250,7 +240,7 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
                     className="w-5 h-[2px] rounded-full bg-brass absolute -top-1.5 left-1/2 -translate-x-1/2"
                   />
                 )}
-                {item.icon(active)}
+                {item.icon}
                 <span className="leading-tight text-center">{item.label}</span>
               </button>
             );
@@ -332,7 +322,7 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
                     }`}
                   >
                     <span className={active ? 'text-brass-hover' : 'text-ink-2'}>
-                      {item.icon(active)}
+                      {item.icon}
                     </span>
                     <span className="text-sm font-semibold truncate">{item.label}</span>
                   </button>

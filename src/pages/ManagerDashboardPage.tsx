@@ -23,7 +23,7 @@ import { useSalonDayKey } from '../hooks/useSalonDayKey';
 import { formatActionError, useToast } from '../hooks/useToast';
 
 export const ManagerDashboardPage: React.FC = () => {
-  const { transactions, expenses, profiles, advances, deleteTransaction, deleteAdvance } =
+  const { transactions, expenses, profiles, advances, appointments, deleteTransaction, deleteAdvance } =
     useSalonData();
   const { language, t, formatDZD } = useLanguage();
   const confirm = useConfirm();
@@ -31,6 +31,22 @@ export const ManagerDashboardPage: React.FC = () => {
   const { toast, showError } = useToast();
   const [period, setPeriod] = useState<PeriodFilter>('month');
   const [trafficMode, setTrafficMode] = useState<'hourly' | 'daily'>('hourly');
+
+  const nextAppointment = useMemo(
+    () =>
+      appointments
+        .filter(
+          (appointment) =>
+            appointment.status === 'scheduled' &&
+            new Date(appointment.appointment_at).getTime() >= Date.now()
+        )
+        .sort(
+          (a, b) =>
+            new Date(a.appointment_at).getTime() - new Date(b.appointment_at).getTime()
+        )[0] ?? null,
+    [appointments]
+  );
+  const nextAppointmentDate = nextAppointment ? new Date(nextAppointment.appointment_at) : null;
 
   const handleDeleteTx = async (id: string) => {
     const accepted = await confirm({
@@ -290,6 +306,51 @@ export const ManagerDashboardPage: React.FC = () => {
           </p>
         </div>
       </div>
+
+      <section
+        className="surface-card lux-card rounded-2xl border border-brass/30 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        aria-label={t('appointments.kpiUpcoming')}
+      >
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 text-brass text-xs font-bold uppercase tracking-wider">
+            <CalendarBlank weight="regular" className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>{t('appointments.kpiUpcoming')}</span>
+          </div>
+          {nextAppointment ? (
+            <>
+              <p className="font-display text-lg sm:text-xl font-bold text-ink mt-2">
+                {nextAppointment.client_first_name} {nextAppointment.client_last_name}
+              </p>
+              {nextAppointment.notes && (
+                <p className="text-xs text-ink-2 mt-1 line-clamp-2">{nextAppointment.notes}</p>
+              )}
+            </>
+          ) : (
+            <p className="text-sm text-ink-2 mt-2">{t('app.noData')}</p>
+          )}
+        </div>
+        {nextAppointmentDate && (
+          <div className="shrink-0 sm:text-end">
+            <p className="font-display text-3xl font-bold text-ink lux-nums">
+              {nextAppointmentDate.toLocaleTimeString(language === 'ar' ? 'ar-DZ' : 'fr-FR', {
+                hour: '2-digit',
+                minute: '2-digit',
+              })}
+            </p>
+            <p className="text-xs text-ink-2 mt-1">
+              {nextAppointmentDate.toLocaleDateString(language === 'ar' ? 'ar-DZ' : 'fr-FR', {
+                weekday: 'short',
+                day: '2-digit',
+                month: 'short',
+              })}
+            </p>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-info/25 bg-info/10 px-2.5 py-1 text-xs font-semibold text-info mt-2">
+              <Clock weight="regular" className="w-3.5 h-3.5" aria-hidden="true" />
+              {t('appointments.status.scheduled')}
+            </span>
+          </div>
+        )}
+      </section>
 
       {/* Ligne 2 — Bandeau asymétrique : Bénéfice net + 3 KPIs unifiés */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
