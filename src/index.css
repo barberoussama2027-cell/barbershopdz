@@ -9,30 +9,30 @@
    ========================================================================== */
 @theme static {
   /* Fonds */
-  --color-canvas: #100e0c;
-  --color-surface: #171411;
-  --color-surface-2: #1e1a16;
-  --color-surface-3: #26201a;
+  --color-canvas: #110d0b;
+  --color-surface: #17110f;
+  --color-surface-2: #1a1412;
+  --color-surface-3: #241c18;
 
   /* Bordures */
-  --color-line: #2a241e;
-  --color-line-strong: #3a322a;
+  --color-line: #392b23;
+  --color-line-strong: #4b382c;
 
   /* Textes */
-  --color-ink: #f7f1e8;
-  --color-ink-2: #d0c4b7;
-  --color-ink-3: #b2a393;
+  --color-ink: #f4efe5;
+  --color-ink-2: #c2b4a6;
+  --color-ink-3: #96877a;
 
   /* Accent laiton */
-  --color-brass: #c8a15a;
-  --color-brass-hover: #d9b672;
+  --color-brass: #c99a5a;
+  --color-brass-hover: #dab875;
   --color-brass-press: #b08a47;
   --color-brass-ink: #1a1408;
 
   /* Couleurs sémantiques */
-  --color-success: #4cc38a;
-  --color-success-soft: #12251d;
-  --color-success-line: #1f4433;
+  --color-success: #e2c68f;
+  --color-success-soft: #2e2418;
+  --color-success-line: #57452a;
   --color-danger: #e5696b;
   --color-danger-soft: #271417;
   --color-danger-line: #5a2529;
@@ -45,8 +45,8 @@
   --radius-modal: 1.75rem;
 
   /* Ombres */
-  --shadow-card: inset 0 1px 0 0 rgba(255, 255, 255, 0.03), 0 8px 24px -12px rgba(0, 0, 0, 0.55);
-  --shadow-accent: 0 10px 28px -12px rgba(200, 161, 90, 0.45);
+  --shadow-card: inset 0 1px 0 0 rgba(255, 255, 255, 0.025), 0 8px 24px -12px rgba(0, 0, 0, 0.58);
+  --shadow-accent: 0 10px 28px -12px rgba(201, 154, 90, 0.4);
 
   /* Polices et courbe d'animation */
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
@@ -88,9 +88,9 @@
   background-image: repeating-linear-gradient(
     135deg,
     transparent 0 28px,
-    rgba(200, 161, 90, 0.9) 28px 31px,
+    rgba(201, 154, 90, 0.75) 28px 31px,
     transparent 31px 48px,
-    rgba(247, 241, 232, 0.35) 48px 50px
+    rgba(244, 239, 229, 0.28) 48px 50px
   );
 }
 
@@ -298,7 +298,7 @@ html[dir="rtl"] .font-display {
 
 .lux-seal:active {
   transform: scale(0.94);
-  border-color: rgba(76, 195, 138, 0.85);
+  border-color: rgba(218, 184, 117, 0.85);
   transition-duration: 90ms;
 }
 
