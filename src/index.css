@@ -83,6 +83,25 @@
   }
 }
 
+/* Grille de fond React Bits, partagée par les pages de gestion. */
+.lux-app-shell {
+  isolation: isolate;
+  background-color: var(--color-canvas);
+}
+
+.lux-app-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.lux-app-backdrop > div {
+  width: 100%;
+  height: 100%;
+}
+
 /* Texture fixe inspirée des rayures de poteau de barbier, sans animation */
 .atelier-stripes {
   background-image: repeating-linear-gradient(
