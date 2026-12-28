@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Scissors, ShieldCheck, Clock, Percent, X, MinusCircle } from '@phosphor-icons/react';
 import { useAuth } from '../context/AuthContext';
 import { useSalonData } from '../context/SalonDataContext';
@@ -415,7 +416,7 @@ export const BarberPosPage: React.FC = () => {
       </div>
 
       {/* Step 2 Confirmation Modal */}
-      {selectedService && (
+      {selectedService && createPortal((
         <div
           className="lux-modal-backdrop fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-4"
           onClick={closeConfirmModal}
@@ -424,10 +425,10 @@ export const BarberPosPage: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="pos-confirm-title"
-            className="lux-modal-panel w-full max-w-md max-h-[90vh] overflow-y-auto rounded-t-modal sm:rounded-modal bg-surface-2 border border-line p-6 shadow-xl space-y-5"
+            className="lux-modal-panel flex w-full max-w-md max-h-[90vh] max-h-[90dvh] flex-col overflow-hidden rounded-t-modal sm:rounded-modal bg-surface-2 border border-line shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
               <h3 id="pos-confirm-title" className="font-bold text-lg text-ink">
                 {t('pos.confirmTitle')}
               </h3>
@@ -441,25 +442,27 @@ export const BarberPosPage: React.FC = () => {
               </button>
             </div>
 
-            <div className="p-4 rounded-2xl bg-surface border border-line space-y-3">
-              <p className="font-bold text-xl text-brass">
-                {language === 'ar' ? selectedService.name_ar : selectedService.name_fr}
-              </p>
-              <div className="flex justify-between gap-3 text-sm">
-                <span className="text-ink-3">{t('pos.totalAmount')}</span>
-                <span className="font-bold text-ink lux-nums">{formatDZD(selectedService.price)}</span>
-              </div>
-              <div className="flex justify-between gap-3 text-sm">
-                <span className="text-ink-3">
-                  {t('pos.yourCommission')} ({commissionRate}%)
-                </span>
-                <span className="font-bold text-success lux-nums">
-                  +{formatDZD(Math.round((selectedService.price * commissionRate) / 100))}
-                </span>
+            <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-6">
+              <div className="p-4 rounded-2xl bg-surface border border-line space-y-3">
+                <p className="font-bold text-xl text-brass">
+                  {language === 'ar' ? selectedService.name_ar : selectedService.name_fr}
+                </p>
+                <div className="flex justify-between gap-3 text-sm">
+                  <span className="text-ink-3">{t('pos.totalAmount')}</span>
+                  <span className="font-bold text-ink lux-nums">{formatDZD(selectedService.price)}</span>
+                </div>
+                <div className="flex justify-between gap-3 text-sm">
+                  <span className="text-ink-3">
+                    {t('pos.yourCommission')} ({commissionRate}%)
+                  </span>
+                  <span className="font-bold text-success lux-nums">
+                    +{formatDZD(Math.round((selectedService.price * commissionRate) / 100))}
+                  </span>
+                </div>
               </div>
             </div>
 
-            <div className="flex gap-3">
+            <div className="sticky bottom-0 flex shrink-0 gap-3 border-t border-line bg-surface-2 px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-6 sm:pb-4">
               <button
                 type="button"
                 onClick={closeConfirmModal}
@@ -479,7 +482,7 @@ export const BarberPosPage: React.FC = () => {
             </div>
           </div>
         </div>
-      )}
+      ), document.body)}
     </div>
   );
 };
