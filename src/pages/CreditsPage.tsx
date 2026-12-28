@@ -167,19 +167,19 @@ export const CreditsPage: React.FC = () => {
 
       {/* 3 KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="surface-card rounded-2xl border border-line p-5">
+        <div className="surface-card atelier-card-featured rounded-2xl border border-brass/30 p-5">
           <p className="text-xs font-semibold text-ink-3">{t('credits.totalPending')}</p>
           <p className="text-2xl font-bold text-brass mt-2">
             {formatDZD(totals.pendingAmount)}
           </p>
         </div>
-        <div className="surface-card rounded-2xl border border-line p-5">
+        <div className="surface-card atelier-card rounded-2xl border border-line p-5">
           <p className="text-xs font-semibold text-ink-3">{t('credits.totalPaid')}</p>
           <p className="text-2xl font-bold text-success mt-2">
             {formatDZD(totals.paidAmount)}
           </p>
         </div>
-        <div className="surface-card rounded-2xl border border-line p-5">
+        <div className="surface-card atelier-card rounded-2xl border border-line p-5">
           <p className="text-xs font-semibold text-ink-3">{t('credits.pendingCount')}</p>
           <p className="text-2xl font-bold text-ink mt-2">{totals.pendingCount}</p>
         </div>
@@ -239,7 +239,7 @@ export const CreditsPage: React.FC = () => {
       </div>
 
       {/* Credits List */}
-      <div className="rounded-2xl bg-surface-2 border border-line overflow-hidden">
+      <div className="atelier-card rounded-2xl border border-line overflow-hidden">
         <div className="divide-y divide-line">
           {filteredCredits.map((credit) => (
             <div
