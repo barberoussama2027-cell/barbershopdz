@@ -100,6 +100,20 @@
   min-height: 100svh;
 }
 
+.login-art {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(ellipse 76% 52% at 50% 36%, rgba(201, 154, 90, 0.055), transparent 78%);
+}
+
+.login-art > div {
+  width: 100%;
+  height: 100%;
+}
+
 .font-display {
   font-family: var(--font-serif);
   font-optical-sizing: auto;
