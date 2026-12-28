@@ -16,6 +16,7 @@ import { useSalonData } from '../context/SalonDataContext';
 import { BarberLogo } from '../components/BarberLogo';
 import { LoginBackdrop } from '../components/LoginBackdrop';
 import { AppInstallButton } from '../components/AppInstallButton';
+import ShinyText from '../components/ShinyText';
 
 interface SavedAccount {
   email: string;
@@ -129,7 +130,19 @@ export const LoginPage: React.FC = () => {
           <div className="flex flex-col items-center text-center mb-6 sm:mb-7">
             <BarberLogo size="lg" animated className="mb-3 sm:mb-4" />
             <h1 className="font-display lux-wordmark max-w-full break-words text-2xl sm:text-3xl font-extrabold text-ink tracking-tight">
-              {salonSettings.salon_name || 'Oussama Barber'}
+              <ShinyText
+                color="#f7f1e8"
+                shineColor="#d8b875"
+                speed={1.8}
+                delay={0.15}
+                shineWidth={24}
+                softness={0.88}
+                glow={0.06}
+                trigger="view"
+                direction="right"
+              >
+                {salonSettings.salon_name || 'Oussama Barber'}
+              </ShinyText>
             </h1>
             <div className="lux-rule w-20 my-2.5" />
             <p className="text-sm text-brass font-semibold">
