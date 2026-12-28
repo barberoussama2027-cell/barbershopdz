@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import RippleGrid from './RippleGrid';
 import {
   SquaresFour,
   Users,
@@ -79,7 +80,30 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
   };
 
   return (
-    <div className="min-h-screen bg-canvas text-ink flex flex-col relative">
+    <div className="lux-app-shell min-h-screen bg-canvas text-ink flex flex-col relative isolate">
+      <div className="lux-app-backdrop" aria-hidden="true">
+        <RippleGrid
+          color="#e7c88f"
+          variant="lines"
+          cellSize={46}
+          lineWidth={1}
+          glow={0.24}
+          rippleStrength={0.26}
+          rippleSpeed={0.34}
+          rippleSize={1}
+          autoRipple="none"
+          rippleInterval={6}
+          tilt={54}
+          rotation={0}
+          mouseInteraction={false}
+          clickRipple={false}
+          intro
+          fade={0.72}
+          opacity={0.32}
+          lightMode={false}
+          dpr={1}
+        />
+      </div>
       {isDemoMode && (
         <div className="relative z-10 bg-surface-2 border-b border-line px-4 py-2 text-xs sm:text-sm text-warning flex items-center justify-center gap-2 text-center">
           <Warning weight="fill" className="w-4 h-4 shrink-0 text-warning" />
