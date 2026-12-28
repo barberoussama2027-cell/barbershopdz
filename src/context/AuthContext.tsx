@@ -11,6 +11,7 @@ interface AuthContextValue {
   signInDemo: (profileId: string) => void;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
+  updateAccount: (currentPassword: string, change: { email: string } | { password: string }) => Promise<{ error: string | null }>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -193,9 +194,57 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setProfile(null);
   }, [setProfile]);
 
+  const updateAccount = useCallback(
+    async (
+      currentPassword: string,
+      change: { email: string } | { password: string }
+    ): Promise<{ error: string | null }> => {
+      if (isDemoMode || !supabase || !profile) return { error: 'settings.accountUnavailable' };
+      if (profile.role !== 'gerant' || !profile.is_active) return { error: 'settings.accountForbidden' };
+
+      const { data: authData, error: reauthError } = await supabase.auth.signInWithPassword({
+        email: profile.email,
+        password: currentPassword,
+      });
+      if (reauthError || !authData.session) return { error: 'auth.invalidCredentials' };
+
+      let response: Response;
+      try {
+        response = await fetch('/api/account/update', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${authData.session.access_token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(change),
+        });
+      } catch {
+        return { error: 'settings.accountUpdateFailed' };
+      }
+
+      const result = (await response.json().catch(() => null)) as
+        | { error?: string; ok?: boolean }
+        | null;
+      if (!response.ok || !result?.ok) {
+        const errorKey = result?.error && /^[a-z_]+$/.test(result.error)
+          ? `settings.accountErrors.${result.error}`
+          : 'settings.accountUpdateFailed';
+        return { error: errorKey };
+      }
+
+      if ('password' in change) {
+        const { error } = await supabase.auth.refreshSession();
+        if (error) return { error: 'settings.accountRefreshFailed' };
+      }
+      await refreshProfile();
+      return { error: null };
+    },
+    [isDemoMode, profile, refreshProfile]
+  );
+
   return (
     <AuthContext.Provider
-      value={{ profile, loading, isDemoMode, signIn, signInDemo, signOut, refreshProfile }}
+      value={{ profile, loading, isDemoMode, signIn, signInDemo, signOut, refreshProfile, updateAccount }}
     >
       {children}
     </AuthContext.Provider>

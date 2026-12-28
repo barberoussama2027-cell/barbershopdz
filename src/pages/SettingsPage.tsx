@@ -1,7 +1,8 @@
 import React, { useCallback, useState, useEffect } from 'react';
-import { Storefront, Plus, PencilSimple, Trash, X, Scissors } from '@phosphor-icons/react';
+import { Storefront, Plus, PencilSimple, Trash, X, Scissors, ShieldCheck, EnvelopeSimple, Key } from '@phosphor-icons/react';
 import { useSalonData } from '../context/SalonDataContext';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
 import type { Service } from '../types';
 import { Toast } from '../components/Toast';
 import { useConfirm } from '../components/ConfirmProvider';
@@ -11,11 +12,19 @@ import { formatActionError, useToast } from '../hooks/useToast';
 export const SettingsPage: React.FC = () => {
   const { salonSettings, services, updateSalonName, saveService, deleteService } = useSalonData();
   const { language, t, formatDZD } = useLanguage();
+  const { profile, isDemoMode, updateAccount } = useAuth();
   const confirm = useConfirm();
   const { toast, showToast, showError } = useToast();
 
   const [salonName, setSalonName] = useState(salonSettings.salon_name);
   const [saving, setSaving] = useState(false);
+  const [accountSaving, setAccountSaving] = useState<'email' | 'password' | null>(null);
+  const [newEmail, setNewEmail] = useState('');
+  const [confirmEmail, setConfirmEmail] = useState('');
+  const [emailCurrentPassword, setEmailCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordCurrentPassword, setPasswordCurrentPassword] = useState('');
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Service | null>(null);
@@ -44,6 +53,46 @@ export const SettingsPage: React.FC = () => {
       return;
     }
     showToast(t('settings.salonNameSaved'));
+  };
+
+  const handleUpdateEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newEmail.trim().toLowerCase() !== confirmEmail.trim().toLowerCase()) {
+      showError(t('settings.emailMismatch'));
+      return;
+    }
+    setAccountSaving('email');
+    const result = await updateAccount(emailCurrentPassword, { email: newEmail.trim() });
+    setAccountSaving(null);
+    setEmailCurrentPassword('');
+    if (result.error) {
+      showError(t(result.error));
+      return;
+    }
+    setNewEmail('');
+    setConfirmEmail('');
+    setEmailCurrentPassword('');
+    showToast(t('settings.emailUpdated'));
+  };
+
+  const handleUpdatePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword !== confirmPassword) {
+      showError(t('settings.passwordMismatch'));
+      return;
+    }
+    setAccountSaving('password');
+    const result = await updateAccount(passwordCurrentPassword, { password: newPassword });
+    setAccountSaving(null);
+    setPasswordCurrentPassword('');
+    if (result.error) {
+      showError(t(result.error));
+      return;
+    }
+    setNewPassword('');
+    setConfirmPassword('');
+    setPasswordCurrentPassword('');
+    showToast(t('settings.passwordUpdated'));
   };
 
   const openCreate = () => {
@@ -114,6 +163,69 @@ export const SettingsPage: React.FC = () => {
       </div>
 
       <Toast message={toast?.message ?? null} tone={toast?.tone} />
+
+      <section className="rounded-2xl bg-surface-2 border border-line p-5 sm:p-6 space-y-5">
+        <div className="flex items-center gap-2.5 text-ink">
+          <ShieldCheck weight="regular" className="w-5 h-5 text-brass" />
+          <div>
+            <h3 className="text-base font-semibold text-ink">{t('settings.accountTitle')}</h3>
+            <p className="text-xs sm:text-sm text-ink-3 mt-0.5">{t('settings.accountSubtitle')}</p>
+          </div>
+        </div>
+
+        {isDemoMode ? (
+          <p className="rounded-xl border border-line bg-surface px-4 py-3 text-sm text-ink-2">
+            {t('settings.accountUnavailable')}
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <form onSubmit={(e) => void handleUpdateEmail(e)} className="rounded-xl bg-surface border border-line p-4 sm:p-5 space-y-3">
+              <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+                <EnvelopeSimple weight="regular" className="w-4 h-4 text-brass" />
+                <h4>{t('settings.changeEmail')}</h4>
+              </div>
+              <p className="text-xs text-ink-3">{t('settings.emailCurrentValue')}: <span dir="ltr" className="select-text">{profile?.email}</span></p>
+              <label className="block text-xs font-semibold text-ink-2">
+                {t('settings.newEmail')}
+                <input type="email" autoComplete="email" required value={newEmail} onChange={(e) => setNewEmail(e.target.value)} className="mt-1 w-full bg-surface-2 border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink outline-none" />
+              </label>
+              <label className="block text-xs font-semibold text-ink-2">
+                {t('settings.confirmEmail')}
+                <input type="email" autoComplete="off" required value={confirmEmail} onChange={(e) => setConfirmEmail(e.target.value)} className="mt-1 w-full bg-surface-2 border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink outline-none" />
+              </label>
+              <label className="block text-xs font-semibold text-ink-2">
+                {t('settings.currentPassword')}
+                <input type="password" autoComplete="current-password" required value={emailCurrentPassword} onChange={(e) => setEmailCurrentPassword(e.target.value)} className="mt-1 w-full bg-surface-2 border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink outline-none" />
+              </label>
+              <button type="submit" disabled={accountSaving !== null} className="lux-btn w-full sm:w-auto px-5 py-2.5 bg-brass hover:bg-brass-hover text-brass-ink font-bold text-sm cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+                {accountSaving === 'email' ? t('settings.accountSaving') : t('settings.saveEmail')}
+              </button>
+            </form>
+
+            <form onSubmit={(e) => void handleUpdatePassword(e)} className="rounded-xl bg-surface border border-line p-4 sm:p-5 space-y-3">
+              <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+                <Key weight="regular" className="w-4 h-4 text-brass" />
+                <h4>{t('settings.changePassword')}</h4>
+              </div>
+              <label className="block text-xs font-semibold text-ink-2">
+                {t('settings.currentPassword')}
+                <input type="password" autoComplete="current-password" required value={passwordCurrentPassword} onChange={(e) => setPasswordCurrentPassword(e.target.value)} className="mt-1 w-full bg-surface-2 border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink outline-none" />
+              </label>
+              <label className="block text-xs font-semibold text-ink-2">
+                {t('settings.newPassword')}
+                <input type="password" autoComplete="new-password" minLength={8} required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="mt-1 w-full bg-surface-2 border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink outline-none" />
+              </label>
+              <label className="block text-xs font-semibold text-ink-2">
+                {t('settings.confirmPassword')}
+                <input type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className="mt-1 w-full bg-surface-2 border border-line focus:border-brass rounded-control px-3.5 py-2.5 text-base sm:text-sm text-ink outline-none" />
+              </label>
+              <button type="submit" disabled={accountSaving !== null} className="lux-btn w-full sm:w-auto px-5 py-2.5 bg-brass hover:bg-brass-hover text-brass-ink font-bold text-sm cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+                {accountSaving === 'password' ? t('settings.accountSaving') : t('settings.savePassword')}
+              </button>
+            </form>
+          </div>
+        )}
+      </section>
 
       {/* Salon Identity */}
       <form
