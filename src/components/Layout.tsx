@@ -18,6 +18,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useSalonData } from '../context/SalonDataContext';
 import { BarberLogo } from './BarberLogo';
+import { AppInstallButton } from './AppInstallButton';
 import { AppointmentReminderBanner } from './AppointmentReminderBanner';
 import { useConfirm } from './ConfirmProvider';
 import { useEscapeKey } from '../hooks/useEscapeKey';
@@ -215,6 +216,7 @@ export const Layout: React.FC<LayoutProps> = ({ activeTab, onTabChange, children
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              <AppInstallButton />
               <button
                 type="button"
                 onClick={toggleLanguage}
