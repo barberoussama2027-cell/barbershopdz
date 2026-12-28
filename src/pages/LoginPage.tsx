@@ -14,6 +14,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useSalonData } from '../context/SalonDataContext';
 import { BarberLogo } from '../components/BarberLogo';
+import { LoginBackdrop } from '../components/LoginBackdrop';
 
 interface SavedAccount {
   email: string;
@@ -101,13 +102,14 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="login-shell relative min-h-screen overflow-x-hidden overflow-y-auto bg-transparent text-ink flex flex-col items-center px-4 py-5 sm:px-6 sm:py-6">
+    <div className="login-shell relative isolate min-h-screen overflow-x-hidden overflow-y-auto bg-transparent text-ink flex flex-col items-center px-4 py-5 sm:px-6 sm:py-6">
       {/* Fond atelier discret, cohérent avec l'application */}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
         <div className="absolute -top-48 -end-32 w-[680px] h-[680px] rounded-full bg-brass/[0.07] blur-3xl" />
         <div className="absolute -bottom-56 -start-32 w-[560px] h-[560px] rounded-full bg-danger/[0.05] blur-3xl" />
         <div className="atelier-stripes absolute end-0 top-0 h-full w-[64px] opacity-[0.07]" />
       </div>
+      <LoginBackdrop />
 
       <div className="relative z-10 my-auto w-full max-w-md space-y-3 sm:space-y-4">
         <div className="flex justify-end">
