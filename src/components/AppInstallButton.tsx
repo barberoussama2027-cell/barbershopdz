@@ -7,39 +7,69 @@ interface DeferredInstallPrompt extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 }
 
+const INSTALL_ACK_KEY = 'oussama-barber-install-complete';
+
+const isRunningAsInstalledApp = () =>
+  window.matchMedia('(display-mode: standalone)').matches ||
+  window.matchMedia('(display-mode: fullscreen)').matches ||
+  (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+const wasInstallConfirmed = () => {
+  try {
+    return window.localStorage.getItem(INSTALL_ACK_KEY) === 'yes';
+  } catch {
+    return false;
+  }
+};
+
 export const AppInstallButton: React.FC = () => {
   const { language } = useLanguage();
   const isArabic = language === 'ar';
   const [installPrompt, setInstallPrompt] = useState<DeferredInstallPrompt | null>(null);
   const [isIOS, setIsIOS] = useState(false);
-  const [isStandalone, setIsStandalone] = useState(false);
+  const [isAndroid, setIsAndroid] = useState(false);
+  const [isInstalled, setIsInstalled] = useState(
+    () => typeof window !== 'undefined' && (isRunningAsInstalledApp() || wasInstallConfirmed()),
+  );
   const [isOpen, setIsOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const platform = navigator.platform;
+    const userAgent = navigator.userAgent;
     const isAppleTouchDevice =
-      /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-      (platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    const standalone =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+      /iPhone|iPad|iPod/i.test(userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const android = /Android/i.test(userAgent);
+    const displayMode = window.matchMedia('(display-mode: standalone)');
 
     setIsIOS(isAppleTouchDevice);
-    setIsStandalone(standalone);
+    setIsAndroid(android);
+    setIsInstalled(isRunningAsInstalledApp() || wasInstallConfirmed());
 
     const handleInstallPrompt = (event: Event) => {
       event.preventDefault();
       setInstallPrompt(event as DeferredInstallPrompt);
     };
-    const handleInstalled = () => setIsStandalone(true);
+    const markInstalled = () => {
+      setIsInstalled(true);
+      try {
+        window.localStorage.setItem(INSTALL_ACK_KEY, 'yes');
+      } catch {
+        // Standalone mode detection still hides the button when storage is unavailable.
+      }
+    };
+    const handleDisplayModeChange = () => {
+      if (isRunningAsInstalledApp()) markInstalled();
+    };
 
     window.addEventListener('beforeinstallprompt', handleInstallPrompt);
-    window.addEventListener('appinstalled', handleInstalled);
+    window.addEventListener('appinstalled', markInstalled);
+    displayMode.addEventListener('change', handleDisplayModeChange);
     return () => {
       window.removeEventListener('beforeinstallprompt', handleInstallPrompt);
-      window.removeEventListener('appinstalled', handleInstalled);
+      window.removeEventListener('appinstalled', markInstalled);
+      displayMode.removeEventListener('change', handleDisplayModeChange);
     };
   }, []);
 
@@ -47,7 +77,7 @@ export const AppInstallButton: React.FC = () => {
     if (!isOpen) return;
     closeRef.current?.focus();
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeDialog();
+      if (event.key === 'Escape') setIsOpen(false);
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -59,17 +89,43 @@ export const AppInstallButton: React.FC = () => {
   };
 
   const handleClick = async () => {
-    if (installPrompt) {
-      await installPrompt.prompt();
-      const choice = await installPrompt.userChoice;
-      if (choice.outcome === 'accepted') setIsStandalone(true);
-      setInstallPrompt(null);
+    if (!installPrompt) {
+      setIsOpen(true);
       return;
     }
-    setIsOpen(true);
+
+    await installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    setInstallPrompt(null);
+    if (choice.outcome === 'accepted') {
+      setIsInstalled(true);
+      try {
+        window.localStorage.setItem(INSTALL_ACK_KEY, 'yes');
+      } catch {
+        // The appinstalled event can still update the current page.
+      }
+    }
   };
 
-  if (isStandalone || (!isIOS && !installPrompt)) return null;
+  const confirmManualInstall = () => {
+    setIsInstalled(true);
+    try {
+      window.localStorage.setItem(INSTALL_ACK_KEY, 'yes');
+    } catch {
+      // The button still disappears for the current page.
+    }
+    setIsOpen(false);
+  };
+
+  if (isInstalled || (!isIOS && !isAndroid && !installPrompt)) return null;
+
+  const title = isIOS
+    ? isArabic
+      ? 'أضف Oussama Barber إلى الشاشة الرئيسية'
+      : 'Ajouter Oussama Barber à l’écran d’accueil'
+    : isArabic
+      ? 'ثبّت Oussama Barber على هاتفك'
+      : 'Installer Oussama Barber sur Android';
 
   return (
     <>
@@ -103,41 +159,42 @@ export const AppInstallButton: React.FC = () => {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-brass">
-                  {isArabic ? 'تثبيت التطبيق' : 'Installation iPhone'}
+                  {isArabic ? 'تثبيت التطبيق' : isIOS ? 'Installation iPhone' : 'Installation Android'}
                 </p>
                 <h2 id="app-install-title" className="mt-1 font-display text-xl font-bold text-ink">
-                  {isArabic ? 'أضف أوسامة باربر إلى هاتفك' : 'Ajoute Oussama Barber à ton iPhone'}
+                  {title}
                 </h2>
               </div>
               <button
                 ref={closeRef}
                 type="button"
                 onClick={closeDialog}
-                aria-label={isArabic ? 'إغلاق' : 'Fermer'}
+                aria-label={isArabic ? 'Ø¥ØºÙ„Ø§Ù‚' : 'Fermer'}
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-ink-2 hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-brass"
               >
                 <X weight="bold" className="h-4 w-4" />
               </button>
             </div>
-            <ol className="mt-5 space-y-3 text-sm text-ink-2">
-              <li className="flex gap-3">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-brass/35 bg-brass/10 text-xs font-bold text-brass">1</span>
-                <span>{isArabic ? 'افتح هذه الصفحة في Safari، ثم اضغط على زر المشاركة.' : 'Ouvre cette page dans Safari, puis touche le bouton Partager.'}</span>
-              </li>
-              <li className="flex gap-3">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-brass/35 bg-brass/10 text-xs font-bold text-brass">2</span>
-                <span>{isArabic ? 'اختر «إضافة إلى الشاشة الرئيسية» من القائمة.' : 'Choisis « Sur l’écran d’accueil » dans le menu.'}</span>
-              </li>
-              <li className="flex gap-3">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-brass/35 bg-brass/10 text-xs font-bold text-brass">3</span>
-                <span>{isArabic ? 'فعّل «فتح كتطبيق» إذا ظهر الخيار، ثم اضغط «إضافة».' : 'Active « Ouvrir comme app » si l’option apparaît, puis touche « Ajouter ».'}</span>
-              </li>
-            </ol>
-            <p className="mt-5 rounded-xl border border-line bg-surface px-3.5 py-3 text-xs text-ink-3">
-              {isArabic
-                ? 'سيظهر رمز التطبيق على الشاشة الرئيسية لهذا الهاتف.'
-                : 'L’icône apparaîtra sur l’écran d’accueil de cet iPhone.'}
-            </p>
+            {isIOS ? (
+              <ol className="mt-5 space-y-3 text-sm text-ink-2">
+                <li className="flex gap-3"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-brass/35 bg-brass/10 text-xs font-bold text-brass">1</span><span>{isArabic ? 'افتح هذه الصفحة في Safari، ثم اضغط على زر المشاركة.' : 'Ouvre cette page dans Safari, puis touche le bouton Partager.'}</span></li>
+                <li className="flex gap-3"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-brass/35 bg-brass/10 text-xs font-bold text-brass">2</span><span>{isArabic ? 'اختر «إضافة إلى الشاشة الرئيسية» من القائمة.' : 'Choisis « Sur l’écran d’accueil » dans le menu.'}</span></li>
+                <li className="flex gap-3"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-brass/35 bg-brass/10 text-xs font-bold text-brass">3</span><span>{isArabic ? 'فعّل «فتح كتطبيق» إذا ظهر الخيار، ثم اضغط «إضافة».' : 'Active « Ouvrir comme app » si l’option apparaît, puis touche « Ajouter ».'}</span></li>
+              </ol>
+            ) : (
+              <ol className="mt-5 space-y-3 text-sm text-ink-2">
+                <li className="flex gap-3"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-brass/35 bg-brass/10 text-xs font-bold text-brass">1</span><span>{isArabic ? 'في Chrome، اضغط على القائمة ⋮ أعلى اليمين.' : 'Dans Chrome, touche le menu ⋮ en haut à droite.'}</span></li>
+                <li className="flex gap-3"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-brass/35 bg-brass/10 text-xs font-bold text-brass">2</span><span>{isArabic ? 'اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».' : 'Choisis « Installer l’application » ou « Ajouter à l’écran d’accueil ».'}</span></li>
+                <li className="flex gap-3"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-brass/35 bg-brass/10 text-xs font-bold text-brass">3</span><span>{isArabic ? 'أكد التثبيت. ستظهر أيقونة Oussama Barber على الشاشة الرئيسية.' : 'Confirme l’installation. L’icône Oussama Barber apparaîtra sur l’écran d’accueil.'}</span></li>
+              </ol>
+            )}
+            <button
+              type="button"
+              onClick={confirmManualInstall}
+              className="lux-btn-primary mt-5 flex min-h-11 w-full items-center justify-center px-4 text-sm font-bold cursor-pointer"
+            >
+              {isArabic ? 'تم التثبيت، أخفِ هذا الزر' : 'C’est installé, masquer ce bouton'}
+            </button>
           </section>
         </div>
       )}
