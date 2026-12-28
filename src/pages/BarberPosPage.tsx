@@ -195,7 +195,7 @@ export const BarberPosPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
         {/* Left Area (8 cols on lg+): 2-Click Touch POS tiles */}
         <div className="lg:col-span-7 xl:col-span-8 space-y-4">
-          <div className="surface-card rounded-3xl border border-line p-4 sm:p-6 lg:p-7">
+          <div className="surface-card atelier-card rounded-3xl border border-line p-4 sm:p-6 lg:p-7">
             <div className="flex items-center justify-between mb-5">
               <div>
                 <h3 className="font-bold text-base sm:text-lg lg:text-xl text-ink flex items-center gap-2.5">
@@ -218,7 +218,7 @@ export const BarberPosPage: React.FC = () => {
                     key={srv.id}
                     onClick={() => setSelectedService(srv)}
                     style={{ '--i': idx } as React.CSSProperties}
-                    className={`lux-card lux-card-tap lux-stagger group text-start p-5 sm:p-5.5 rounded-2xl bg-surface hover:bg-surface-2 border cursor-pointer flex flex-col justify-between min-h-[128px] sm:min-h-[136px] ${
+                    className={`atelier-service-card lux-card lux-card-tap lux-stagger group text-start p-5 sm:p-5.5 rounded-2xl bg-surface hover:bg-surface-2 border cursor-pointer flex flex-col justify-between min-h-[128px] sm:min-h-[136px] ${
                       isFrequent ? 'border-brass/45' : 'border-line'
                     }`}
                   >
@@ -249,7 +249,7 @@ export const BarberPosPage: React.FC = () => {
         {/* Right Area (4-5 cols on lg+): Unified Segmented Earnings Card & Live Cuts Stream */}
         <div className="lg:col-span-5 xl:col-span-4 space-y-4 lg:sticky lg:top-20">
           {/* Unified Earnings Card with Segmented Control: Jour / Semaine / Mois */}
-          <div className="lux-card rounded-2xl bg-surface border border-brass/35 p-4 sm:p-5 space-y-4">
+          <div className="atelier-card-featured lux-card rounded-2xl border border-brass/35 p-4 sm:p-5 space-y-4">
             <div className="lux-seg grid grid-cols-3 gap-1">
               {(
                 [

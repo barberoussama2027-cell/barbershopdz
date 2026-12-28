@@ -356,7 +356,7 @@ export const ManagerDashboardPage: React.FC = () => {
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
         <div
           style={{ '--i': 0 } as React.CSSProperties}
-          className={`xl:col-span-5 lux-card lux-stagger rounded-2xl p-5 lg:p-6 border flex flex-col justify-between ${
+          className={`xl:col-span-5 atelier-card-featured lux-card lux-stagger rounded-2xl p-5 lg:p-6 border flex flex-col justify-between ${
             kpis.netMargin >= 0
               ? 'bg-success-soft border-success-line'
               : 'bg-danger-soft border-danger-line'
