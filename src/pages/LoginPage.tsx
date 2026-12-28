@@ -15,6 +15,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { useSalonData } from '../context/SalonDataContext';
 import { BarberLogo } from '../components/BarberLogo';
 import { LoginBackdrop } from '../components/LoginBackdrop';
+import { AppInstallButton } from '../components/AppInstallButton';
 
 interface SavedAccount {
   email: string;
@@ -135,6 +136,10 @@ export const LoginPage: React.FC = () => {
               {t('auth.loginTitle')}
             </p>
             <p className="text-sm text-ink-3 mt-1.5">{t('auth.loginSubtitle')}</p>
+          </div>
+
+          <div className="mb-5 flex justify-center">
+            <AppInstallButton />
           </div>
 
           {savedAccounts.length > 0 && (
